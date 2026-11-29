@@ -1,13 +1,16 @@
-numpy
-pandas
-scipy
-scikit-learn>=1.3
-matplotlib
-seaborn
-joblib
-openpyxl
-customtkinter
-Pillow
-# optional, picked up automatically if installed:
-# xgboost
-# lightgbm
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+scikit-learn>=1.4
+joblib>=1.3
+matplotlib>=3.8
+seaborn>=0.13
+openpyxl>=3.1
+
+# Application
+streamlit>=1.36
+plotly>=5.20
+
+# Notebooks and tests
+jupyter>=1.0
+pytest>=8.0
