@@ -1,0 +1,9 @@
+feature,skew_raw,skew_log1p
+duration,11.88,5.338
+src_bytes,190.669,0.311
+dst_bytes,290.053,0.494
+hot,12.59,9.228
+num_compromised,250.108,27.507
+num_root,236.914,26.429
+count,1.514,0.124
+srv_count,4.694,0.913
