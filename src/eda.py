@@ -1,7 +1,7 @@
 """Reusable EDA computations shared by notebooks/02_eda.ipynb and the app.
 
 Keeping the computations here (not inside the notebook or the app) removes
-the code duplication of the previous version (notebook + desktop view).
+the code duplication of the previous version (notebook + desktop view).gggggggg
 """
 from __future__ import annotations
 
