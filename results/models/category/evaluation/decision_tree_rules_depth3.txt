@@ -1,0 +1,22 @@
+|--- src_bytes <= 0.05
+|   |--- count <= -0.80
+|   |   |--- dst_host_same_src_port_rate <= 1.15
+|   |   |   |--- class: Normal
+|   |   |--- dst_host_same_src_port_rate >  1.15
+|   |   |   |--- class: Probe
+|   |--- count >  -0.80
+|   |   |--- dst_host_diff_srv_rate <= 0.33
+|   |   |   |--- class: DoS
+|   |   |--- dst_host_diff_srv_rate >  0.33
+|   |   |   |--- class: Probe
+|--- src_bytes >  0.05
+|   |--- service_ecr_i <= 0.50
+|   |   |--- num_compromised <= 2.07
+|   |   |   |--- class: Normal
+|   |   |--- num_compromised >  2.07
+|   |   |   |--- class: DoS
+|   |--- service_ecr_i >  0.50
+|   |   |--- src_bytes <= 0.67
+|   |   |   |--- class: Normal
+|   |   |--- src_bytes >  0.67
+|   |   |   |--- class: DoS

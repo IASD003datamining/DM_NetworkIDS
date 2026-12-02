@@ -1,0 +1,7 @@
+model_A,model_B,n01_A_right_B_wrong,n10_A_wrong_B_right,p_value,decision,p_holm,significant_holm
+knn,naive_bayes_multinomial,3578,1452,1.683171074428697e-203,Reject H0,1.0099026446572183e-202,True
+knn,decision_tree,836,792,0.28654896876507213,Fail to reject H0,0.28654896876507213,False
+knn,svm,1103,623,3.8786384234417604e-31,Reject H0,1.163591527032528e-30,True
+naive_bayes_multinomial,decision_tree,1857,3939,3.4757678207335975e-168,Reject H0,1.7378839103667986e-167,True
+naive_bayes_multinomial,svm,1955,3601,1.5654459372130826e-109,Reject H0,6.26178374885233e-109,True
+decision_tree,svm,1267,831,1.5550640426037307e-21,Reject H0,3.1101280852074614e-21,True
