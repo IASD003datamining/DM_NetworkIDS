@@ -1,0 +1,7 @@
+model_A,model_B,n01_A_right_B_wrong,n10_A_wrong_B_right,p_value,decision,p_holm,significant_holm
+knn,naive_bayes_gaussian,1010,1009,1.0,Fail to reject H0,1.0,False
+knn,decision_tree,1038,802,4.118182589703025e-08,Reject H0,8.23636517940605e-08,True
+knn,random_forest,1075,322,7.339984357874691e-95,Reject H0,4.4039906147248146e-94,True
+naive_bayes_gaussian,decision_tree,947,712,8.698201790381995e-09,Reject H0,2.6094605371145984e-08,True
+naive_bayes_gaussian,random_forest,1395,643,1.3988625075994974e-63,Reject H0,6.994312537997487e-63,True
+decision_tree,random_forest,924,407,1.4171401720579812e-46,Reject H0,5.668560688231925e-46,True
