@@ -1,0 +1,38 @@
+test,variable,H0,statistic,p_value,n,skewness,assumptions_ok,decision
+Shapiro-Wilk,duration,duration is normally distributed,0.10293891301724385,2.689370438684683e-93,5000,11.880229848077592,True,Reject H0
+Shapiro-Wilk,src_bytes,src_bytes is normally distributed,0.017736139950710297,1.9830104269382187e-95,5000,190.669346954019,True,Reject H0
+Shapiro-Wilk,dst_bytes,dst_bytes is normally distributed,0.09339452991499292,1.5212558177953048e-93,5000,290.0529107828263,True,Reject H0
+Shapiro-Wilk,land,land is normally distributed,,,5000,,False,not applicable (near-constant)
+Shapiro-Wilk,wrong_fragment,wrong_fragment is normally distributed,0.06934335001330703,3.703280744609504e-94,5000,11.457988476458032,True,Reject H0
+Shapiro-Wilk,urgent,urgent is normally distributed,,,5000,,False,not applicable (near-constant)
+Shapiro-Wilk,hot,hot is normally distributed,0.061942219497109076,2.412943039981369e-94,5000,12.589886127904323,True,Reject H0
+Shapiro-Wilk,num_failed_logins,num_failed_logins is normally distributed,0.010755103636333568,1.3485392175772417e-95,5000,53.76442429808964,True,Reject H0
+Shapiro-Wilk,logged_in,logged_in is normally distributed,,,5000,,False,not applicable (near-constant)
+Shapiro-Wilk,num_compromised,num_compromised is normally distributed,0.009328233399021415,1.2467027496799488e-95,5000,250.10788337001648,True,Reject H0
+Shapiro-Wilk,root_shell,root_shell is normally distributed,,,5000,,False,not applicable (near-constant)
+Shapiro-Wilk,su_attempted,su_attempted is normally distributed,0.010828020637943272,1.3539647973634374e-95,5000,42.43559091062957,True,Reject H0
+Shapiro-Wilk,num_root,num_root is normally distributed,0.009422171886184274,1.253160293569912e-95,5000,236.91372398963395,True,Reject H0
+Shapiro-Wilk,num_file_creations,num_file_creations is normally distributed,0.012316381972171903,1.469689991733981e-95,5000,55.6653408269552,True,Reject H0
+Shapiro-Wilk,num_shells,num_shells is normally distributed,0.005033383829431968,9.848703161200962e-96,5000,59.59215121839374,True,Reject H0
+Shapiro-Wilk,num_access_files,num_access_files is normally distributed,0.016450768897614477,1.8467729736548526e-95,5000,45.55496112122322,True,Reject H0
+Shapiro-Wilk,is_host_login,is_host_login is normally distributed,,,5000,,False,not applicable (near-constant)
+Shapiro-Wilk,is_guest_login,is_guest_login is normally distributed,,,5000,,False,not applicable (near-constant)
+Shapiro-Wilk,count,count is normally distributed,0.7537300758645082,1.3863651407776976e-65,5000,1.5142745186516269,True,Reject H0
+Shapiro-Wilk,srv_count,srv_count is normally distributed,0.3837088030434314,9.790338151056619e-85,5000,4.694161922728968,True,Reject H0
+Shapiro-Wilk,serror_rate,serror_rate is normally distributed,0.5836722853473824,3.069429077627656e-76,5000,0.9632005120647902,True,Reject H0
+Shapiro-Wilk,srv_serror_rate,srv_serror_rate is normally distributed,0.5788388308550804,1.7522048688474887e-76,5000,0.9705972383421315,True,Reject H0
+Shapiro-Wilk,rerror_rate,rerror_rate is normally distributed,0.39289640065607945,2.1114885358869363e-84,5000,2.325531602215179,True,Reject H0
+Shapiro-Wilk,srv_rerror_rate,srv_rerror_rate is normally distributed,0.3860407039124653,1.1887949739064619e-84,5000,2.327032842699621,True,Reject H0
+Shapiro-Wilk,same_srv_rate,same_srv_rate is normally distributed,0.6685003477425394,1.6281513328649672e-71,5000,-0.5724994801136659,True,Reject H0
+Shapiro-Wilk,diff_srv_rate,diff_srv_rate is normally distributed,0.37041575980544794,3.2764346121326053e-85,5000,4.379815400656795,True,Reject H0
+Shapiro-Wilk,srv_diff_host_rate,srv_diff_host_rate is normally distributed,0.4176950241628351,1.769583375211723e-83,5000,2.8603545177600336,True,Reject H0
+Shapiro-Wilk,dst_host_count,dst_host_count is normally distributed,0.6944780406289819,7.349008124727187e-70,5000,-0.8334376779423085,True,Reject H0
+Shapiro-Wilk,dst_host_srv_count,dst_host_srv_count is normally distributed,0.7580149804263708,3.047041610479155e-65,5000,0.2837211875408641,True,Reject H0
+Shapiro-Wilk,dst_host_same_srv_rate,dst_host_same_srv_rate is normally distributed,0.7405656379548076,1.3237444912001186e-66,5000,-0.010448020655547334,True,Reject H0
+Shapiro-Wilk,dst_host_diff_srv_rate,dst_host_diff_srv_rate is normally distributed,0.45739831052007024,6.301255983461963e-82,5000,3.6096003807909467,True,Reject H0
+Shapiro-Wilk,dst_host_same_src_port_rate,dst_host_same_src_port_rate is normally distributed,0.5286267709645041,7.029762191637589e-79,5000,2.0870394413883764,True,Reject H0
+Shapiro-Wilk,dst_host_srv_diff_host_rate,dst_host_srv_diff_host_rate is normally distributed,0.31098091194427274,3.0959290362834404e-87,5000,5.548174496707319,True,Reject H0
+Shapiro-Wilk,dst_host_serror_rate,dst_host_serror_rate is normally distributed,0.5901769667890436,6.585266938876534e-76,5000,0.9659523157116806,True,Reject H0
+Shapiro-Wilk,dst_host_srv_serror_rate,dst_host_srv_serror_rate is normally distributed,0.5742856258643245,1.0385181662706706e-76,5000,0.9917336307040013,True,Reject H0
+Shapiro-Wilk,dst_host_rerror_rate,dst_host_rerror_rate is normally distributed,0.4174359378317413,1.7300176058748994e-83,5000,2.3474458369487023,True,Reject H0
+Shapiro-Wilk,dst_host_srv_rerror_rate,dst_host_srv_rerror_rate is normally distributed,0.3927493726937152,2.0855124272335936e-84,5000,2.3379262828360576,True,Reject H0

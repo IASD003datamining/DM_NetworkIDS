@@ -1,0 +1,9 @@
+test,variable,group,H0,statistic,dof,p_value,effect_size,effect_size_name,n,table_shape,min_expected,share_expected_below_5,assumptions_ok,decision,median_normal,median_attack
+Chi-square independence,protocol_type,binary,protocol_type and binary are independent,10029.24862778463,2.0,0.0,0.2821600105129477,Cramer's V,125973.0,3x2,3858.77394362284,0.0,True,Reject H0,,
+Chi-square independence,service,binary,service and binary are independent,85286.07840623785,19.0,0.0,0.8228114690397612,Cramer's V,125973.0,20x2,304.3828439427496,0.0,True,Reject H0,,
+Chi-square independence,flag,binary,flag and binary are independent,75651.73521909177,10.0,0.0,0.774944697359973,Cramer's V,125973.0,11x2,21.40919085835854,0.0,True,Reject H0,,
+Chi-square independence,protocol_type,category,protocol_type and category are independent,25578.381972955114,8.0,0.0,0.3186271657474998,Cramer's V,125973.0,3x5,3.4224159145213657,0.06666666666666667,True,Reject H0,,
+Levene (Brown-Forsythe),src_bytes,category,equal variances across groups,11.45546600342747,,2.692545741813768e-09,,,,,,,True,Reject H0,,
+One-way ANOVA,src_bytes,category,mean src_bytes is equal across category,11.452740605522242,,2.706640046387531e-09,0.0003635392190126725,eta squared,,,,,False,Reject H0,,
+Kruskal-Wallis H,src_bytes,category,src_bytes has the same distribution in every category,68347.04983221697,4.0,0.0,0.5425429460832669,epsilon squared,125973.0,,,,True,Reject H0,,
+Mann-Whitney U,src_bytes,binary,src_bytes has the same distribution for normal and attack,3548423374.0,,0.0,-0.7974345003016208,rank-biserial r,125973.0,,,,True,Reject H0,233.0,0.0
