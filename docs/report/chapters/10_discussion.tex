@@ -1,0 +1,33 @@
+\chapter{Discussion et limites}\label{ch:discussion}
+% Propriétaire : P5
+\section{Interprétation des résultats}
+\paragraph{Le classement en validation croisée ne survit pas au décalage de distribution.}
+En binaire, les modèles les plus flexibles obtiennent les meilleurs scores en validation croisée (forêt aléatoire et arbre de décision : 0,999 ; KNN : 0,995), mais ce sont aussi ceux dont l'écart avec le test est le plus grand (de 0,20 à 0,23).
+En multiclasse, l'écart atteint 0,42 pour la forêt et 0,36 pour l'arbre.
+Une explication cohérente avec le chapitre~\ref{ch:resultats} est que les plis de validation croisée sont tirés de la même distribution que l'apprentissage et contiennent les mêmes types d'attaques : ils récompensent la mémorisation des signatures connues.
+KDDTest+ contient au contraire 17 types inédits, et la forêt n'en détecte que 22,7\,\% contre 76,9\,\% pour les types connus.
+À l'inverse, les modèles plus simples, comme le Naïve Bayes, ont un écart faible (0,066 en multiclasse) et détectent mieux les classes rares inédites : rappel R2L de 0,45 et U2R de 0,66 pour le Naïve Bayes gaussien, contre 0,07 et 0,09 pour la forêt.
+Ce gain a un coût : leur exactitude globale est plus faible (0,669 contre 0,745 en multiclasse). Aucun modèle ne domine sur tous les critères, et le choix dépend de ce que l'on cherche à éviter.
+
+\paragraph{Le seuil de décision est un choix opérationnel.}
+La forêt aléatoire a le meilleur ROC-AUC (0,965), c'est-à-dire qu'elle classe bien les enregistrements du moins au plus suspect, mais son FNR est de 39\,\% au seuil par défaut de 0,5 : un tiers des attaques passent inaperçues.
+Abaisser le seuil d'alerte échange des attaques manquées contre des fausses alarmes ; c'est pourquoi l'application propose un curseur de seuil (chapitre~\ref{ch:app}).
+Ce seuil doit être fixé selon le coût relatif d'une fausse alarme et d'une attaque manquée, et en aucun cas réglé sur KDDTest+, ce qui ferait fuir l'information du jeu de test vers le modèle.
+
+\paragraph{Variables importantes.}
+L'importance par permutation du modèle déployé (figure~\ref{fig:perm}) est dominée par \texttt{src\_bytes} (baisse moyenne de 0,033), loin devant \texttt{service} (0,012), \texttt{flag} (0,007) et \texttt{protocol\_type} (0,006).
+Dix variables ont une importance exactement nulle, et quelques-unes (\texttt{dst\_host\_diff\_srv\_rate}, \texttt{count}, \texttt{srv\_diff\_host\_rate}, \texttt{duration}) une importance légèrement négative : les permuter ne dégrade pas, voire améliore un peu le score, ce qui indique qu'elles apportent surtout du bruit sur ce jeu.
+Les valeurs absolues restent faibles, ce qui est typique de variables fortement corrélées entre elles : permuter l'une est compensé par les autres.
+
+\paragraph{Leçon méthodologique.}
+Comme pour les tests statistiques du chapitre~5, où des tests non paramétriques (Kruskal--Wallis, Mann--Whitney, Spearman) ont été préférés à l'ANOVA lorsque les hypothèses de normalité ne tenaient pas, un score de validation croisée ne remplace pas une évaluation sur des données réellement nouvelles.
+
+\section{Limites}
+\begin{itemize}
+\item \textbf{Âge des données.} NSL-KDD dérive de KDD Cup~99, elle-même issue de captures de 1998 : les services, protocoles et attaques ne reflètent pas le trafic actuel (chiffré, applicatif, cloud).
+\item \textbf{Attaques inédites.} La détection tombe à 22,7\,\% pour les types absents de l'apprentissage ; les modèles supervisés ne détectent que ce qui ressemble à ce qu'ils ont vu.
+\item \textbf{Sous-échantillonnage pour KNN et SVM.} Leur coût croît plus vite que linéairement avec le nombre d'exemples : les hyperparamètres sont réglés sur un sous-échantillon stratifié de 10\,000 lignes, puis la meilleure configuration est réajustée sur tout le jeu d'apprentissage. La grille explorée est donc moins fiable que pour les autres modèles.
+\item \textbf{Pas de dimension temporelle.} Chaque connexion est classée isolément ; les attaques qui se manifestent par une séquence d'événements ne sont pas exploitées comme telles.
+\item \textbf{Bruit d'étiquetage.} Les étiquettes proviennent d'un scénario de simulation et ne sont pas garanties exactes ; la classe U2R, avec seulement 67 enregistrements dans KDDTest+, rend les rappels correspondants très instables.
+\item \textbf{Un seul jeu de test.} Toutes les métriques proviennent d'une seule partition KDDTest+, sans répétition ni intervalle de confiance ; les tests de McNemar renseignent sur les écarts entre modèles sur ce jeu, pas sur d'autres données.
+\end{itemize}
