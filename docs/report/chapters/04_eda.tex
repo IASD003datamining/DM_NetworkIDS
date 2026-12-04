@@ -1,0 +1,16 @@
+\chapter{Analyse exploratoire}\label{ch:eda}
+% Propriétaire : P2 -- sources : notebooks/02_eda.ipynb, results/eda/
+\section{Distribution des classes}
+\fig{eda/figures/class_distribution.png}{Répartition des catégories et types d'attaques (KDDTrain+)}{fig:classes}
+\todo{Déséquilibre : U2R 52 (0,04\,\%), R2L 995 (0,79\,\%) $\Rightarrow$ macro-F1, validation stratifiée.}
+\section{Variables numériques}
+\fig{eda/figures/numeric_distributions_log.png}{Distributions (échelle log1p) normal vs attaque}{fig:num}
+\fig[0.7]{eda/figures/skewness_log_transform.png}{Asymétrie avant/après log1p}{fig:skew}
+\fig{eda/figures/boxplots_by_category.png}{Boîtes à moustaches par catégorie}{fig:box}
+\section{Variables catégorielles}
+\fig{eda/figures/flag_by_category.png}{\texttt{flag} par catégorie : S0 caractérise les SYN floods}{fig:flag}
+\fig{eda/figures/service_by_category.png}{Services les plus fréquents par catégorie}{fig:service}
+\section{Corrélations}
+\fig[0.95]{eda/figures/spearman_correlation_heatmap.png}{Matrice de corrélation de Spearman}{fig:corr}
+\section{Synthèse et implications pour le prétraitement}
+\todo{4 constats (asymétrie, constante, redondance, déséquilibre) et décision associée.}
