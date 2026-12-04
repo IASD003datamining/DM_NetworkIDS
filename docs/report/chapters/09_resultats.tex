@@ -1,0 +1,75 @@
+\chapter{Résultats}\label{ch:resultats}
+% Propriétaire : P5 -- sources : notebooks/06_evaluation.ipynb, results/models/*/evaluation/
+Tous les modèles sont évalués sur le jeu officiel KDDTest+, jamais utilisé pour l'apprentissage ni pour le réglage des hyperparamètres.
+Ce jeu contient 17 types d'attaques absents de KDDTrain+ : les scores obtenus mesurent donc la capacité à généraliser à des attaques \emph{inédites}, et non une performance sur un découpage aléatoire.
+Le modèle déployé dans l'application est choisi sur le score de validation croisée (macro-F1, 5 plis), pas sur le score de test.
+
+\section{Tâche binaire}
+Le tableau~\ref{tab:binaire} compare les sept classifieurs (normal contre attaque). Les colonnes FPR et FNR désignent respectivement le taux de fausses alarmes et le taux d'attaques manquées.
+La macro-F1 de validation croisée va de 0,92 à 0,999 pour les six modèles réels, mais elle tombe entre 0,75 et 0,80 sur KDDTest+ : l'écart de généralisation atteint 0,16 à 0,24.
+Le KNN et le Naïve Bayes gaussien obtiennent la meilleure macro-F1 de test (0,800), devant l'arbre de décision (0,789).
+La forêt aléatoire, modèle déployé, atteint une exactitude de 0,766, un FPR de 2,7\,\% et un FNR de 39\,\%, mais elle a le meilleur ROC-AUC (0,965) : son classement des cas est bon, c'est son seuil de décision par défaut qui laisse passer de nombreuses attaques.
+La baseline Zero-R, qui prédit toujours la classe majoritaire (normal), n'obtient que 0,301.
+
+\begin{table}[H]\centering\small
+\caption{Tâche binaire -- résultats sur KDDTest+ (triés par macro-F1 de test).}\label{tab:binaire}
+\begin{tabular}{lccccccc}
+\toprule
+Modèle & CV F1 & Test F1 & Exact. & FPR & FNR & ROC-AUC & Écart \\
+\midrule
+KNN                    & 0,995 & 0,800 & 0,800 & 3,0\,\% & 32,9\,\% & 0,821 & 0,196 \\
+Naïve Bayes gaussien   & 0,960 & 0,800 & 0,800 & 3,0\,\% & 32,9\,\% & 0,824 & 0,160 \\
+Arbre de décision      & 0,999 & 0,789 & 0,789 & 3,4\,\% & 34,5\,\% & 0,811 & 0,210 \\
+Forêt aléatoire        & 0,999 & 0,765 & 0,766 & 2,7\,\% & 39,0\,\% & 0,965 & 0,234 \\
+SVM                    & 0,995 & 0,753 & 0,755 & 2,8\,\% & 40,9\,\% & 0,891 & 0,241 \\
+Naïve Bayes multinomial & 0,918 & 0,750 & 0,752 & 2,7\,\% & 41,6\,\% & 0,934 & 0,169 \\
+Zero-R (baseline)      & 0,348 & 0,301 & 0,431 & 0,0\,\% & 100\,\% & 0,500 & 0,047 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\fig[0.95]{models/binary/evaluation/confusion_matrices_all.png}{Matrices de confusion -- tâche binaire (KDDTest+)}{fig:cmb}
+\fig[0.6]{models/binary/evaluation/roc_curves.png}{Courbes ROC -- tâche binaire}{fig:rocb}
+
+\section{Tâche multiclasse}
+La tâche multiclasse distingue cinq classes : Normal, DoS, Probe, R2L et U2R. Le tableau~\ref{tab:multi} en donne les résultats.
+La forêt aléatoire, qui a la meilleure macro-F1 de validation croisée (0,940), n'obtient que 0,52 sur KDDTest+, soit un écart de 0,42 : le plus grand de tous les modèles. Son rappel sur la classe U2R est de 0,09.
+Le KNN (0,585) et le Naïve Bayes multinomial (0,576) ont la meilleure macro-F1 de test.
+Le Naïve Bayes gaussien, pourtant le moins bon en validation croisée parmi les modèles réels (0,59), a de loin le meilleur rappel sur les deux classes rares : 0,45 pour R2L et 0,66 pour U2R, contre au plus 0,07 (R2L) pour les arbres, le KNN, le SVM et la forêt.
+Pour ces modèles, la grande majorité des attaques R2L est attribuée à une autre classe, comme le montrent les matrices de confusion de la figure~\ref{fig:cmc}.
+
+\begin{table}[H]\centering\small
+\caption{Tâche multiclasse -- résultats sur KDDTest+ (triés par macro-F1 de test).}\label{tab:multi}
+\begin{tabular}{lcccccc}
+\toprule
+Modèle & CV F1 & Test F1 & Exact. & Rappel R2L & Rappel U2R & Écart \\
+\midrule
+KNN                    & 0,819 & 0,585 & 0,761 & 0,06 & 0,27 & 0,234 \\
+Naïve Bayes multinomial & 0,643 & 0,576 & 0,667 & 0,26 & 0,49 & 0,067 \\
+Arbre de décision      & 0,919 & 0,559 & 0,759 & 0,06 & 0,21 & 0,360 \\
+SVM                    & 0,821 & 0,553 & 0,740 & 0,05 & 0,24 & 0,269 \\
+Naïve Bayes gaussien   & 0,591 & 0,525 & 0,669 & 0,45 & 0,66 & 0,066 \\
+Forêt aléatoire        & 0,940 & 0,523 & 0,745 & 0,07 & 0,09 & 0,418 \\
+Zero-R (baseline)      & 0,139 & 0,120 & 0,431 & 0,00 & 0,00 & 0,019 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\fig[0.95]{models/category/evaluation/confusion_matrices_all.png}{Matrices de confusion -- tâche multiclasse}{fig:cmc}
+
+\section{Attaques connues vs inédites}
+Le fichier \texttt{detection\_by\_attack\_type\_random\_forest.csv} détaille le taux de détection de la forêt aléatoire (tâche binaire) pour chacun des 37 types d'attaques de KDDTest+.
+Les 20 types déjà présents à l'apprentissage sont détectés à 76,9\,\% (6\,981 sur 9\,083 enregistrements), les 17 types inédits à seulement 22,7\,\% (853 sur 3\,750).
+Les attaques volumineuses et très régulières sont détectées presque parfaitement : \texttt{neptune} (99,96\,\%), \texttt{satan}, \texttt{smurf}, \texttt{portsweep}, \texttt{ipsweep}, \texttt{nmap}, \texttt{teardrop} et \texttt{land} à 100\,\%.
+À l'inverse, \texttt{guess\_passwd} (1\,231 enregistrements) n'est jamais détectée, bien que ce type soit présent à l'apprentissage, et \texttt{warezmaster} ne l'est qu'à 15\,\%.
+Parmi les types inédits, les résultats sont très contrastés : \texttt{saint} est détectée à 98\,\% (attaque de type Probe, proche des balayages de ports connus), \texttt{mscan} à 36\,\%, \texttt{apache2} à 22\,\%, tandis que \texttt{snmpguess}, \texttt{mailbomb} et \texttt{snmpgetattack} ne le sont jamais.
+
+\section{Significativité des écarts}
+Le test de McNemar apparié, avec correction de Holm pour les comparaisons multiples, vérifie si les écarts entre modèles sont réels.
+En binaire, parmi quatre modèles comparés (KNN, Naïve Bayes gaussien, arbre de décision, forêt aléatoire), seule la paire KNN~/~Naïve Bayes gaussien est indiscernable ($p = 1{,}0$ : 1\,010 erreurs de l'un contre 1\,009 de l'autre) ; toutes les autres paires diffèrent significativement après correction de Holm ($p_{\text{Holm}} < 10^{-7}$).
+En multiclasse, parmi KNN, Naïve Bayes multinomial, arbre de décision et SVM, seule la paire KNN~/~arbre de décision n'est pas significative ($p_{\text{Holm}} = 0{,}29$) ; les cinq autres paires le sont.
+Les différences de macro-F1 entre le KNN et le Naïve Bayes gaussien (binaire) ou entre le KNN et l'arbre (multiclasse) ne permettent donc pas de désigner un vainqueur.
+
+\section{Interprétabilité}
+La figure~\ref{fig:perm} présente l'importance par permutation des variables pour le modèle déployé.
+\fig[0.6]{models/binary/evaluation/permutation_importance.png}{Importance par permutation du modèle déployé}{fig:perm}
