@@ -1,0 +1,56 @@
+% Rapport scientifique - Mini-projet Data Mining 2026/2027
+% Compilation (depuis docs/report/) :  latexmk -pdf main.tex   puis copier main.pdf -> ../Rapport_MiniProject.pdf
+\documentclass[11pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,float,caption,subcaption}
+\usepackage{booktabs,longtable,array,multirow}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../../results/}{../figures/}}
+% \fig{chemin}{légende}{label}: n'échoue pas si la figure n'est pas encore générée
+\newcommand{\fig}[4][0.85]{\begin{figure}[H]\centering
+  \IfFileExists{../../results/#2}{\includegraphics[width=#1\linewidth]{#2}}
+  {\fbox{\parbox{.8\linewidth}{\centering Figure manquante : \texttt{\detokenize{results/#2}}\par (exécuter le notebook correspondant)}}}
+  \caption{#3}\label{#4}\end{figure}}
+\newcommand{\todo}[1]{\textcolor{red}{[À rédiger : #1]}}
+
+\title{\textbf{Détection d'intrusions réseau par apprentissage automatique classique}\\[2mm]
+\large Mini-projet Data Mining 2026/2027 -- Track A (classification supervisée) -- jeu de données NSL-KDD}
+\author{Équipe PROJ-IASD03 :\\ IASD03 (chef d'équipe) \and CS09 \and IASD07 \and RSD13 \and SIAD08 \and SIAD25}
+\date{\today}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+\input{chapters/00_resume}
+\end{abstract}
+\tableofcontents
+\listoffigures
+\listoftables
+
+\input{chapters/01_introduction}      % P6
+\input{chapters/02_contexte_ids}      % P1
+\input{chapters/03_donnees}           % P1
+\input{chapters/04_eda}               % P2
+\input{chapters/05_statistiques}      % P3
+\input{chapters/06_pretraitement}     % P1
+\input{chapters/07_algorithmes}       % P4
+\input{chapters/08_methodologie}      % P4
+\input{chapters/09_resultats}         % P5
+\input{chapters/10_discussion}        % P5
+\input{chapters/11_application}       % P6
+\input{chapters/12_conclusion}        % P6
+
+\bibliographystyle{plain}
+\addcontentsline{toc}{chapter}{Références}
+\bibliography{references}
+\appendix
+\chapter{Contributions individuelles}
+\input{chapters/annexe_contributions}  % P6
+\end{document}

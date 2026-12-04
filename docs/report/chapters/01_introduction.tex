@@ -1,0 +1,20 @@
+\chapter{Introduction}\label{ch:intro}
+% Propriétaire : P6
+\section{Contexte et motivation}
+\todo{Coût des intrusions, limites des IDS à signatures face aux attaques nouvelles, intérêt de l'apprentissage automatique.}
+\section{Problématique}
+Étant donné les 41 caractéristiques d'une connexion réseau, peut-on décider automatiquement
+(i) si elle est \emph{normale} ou \emph{malveillante} (tâche binaire) et
+(ii) à quelle famille d'attaques elle appartient -- DoS, Probe, R2L, U2R (tâche multiclasse) --
+en se limitant à des algorithmes d'apprentissage \emph{classiques}, et avec quelle capacité de
+généralisation à des attaques jamais observées ?
+\section{Objectifs et contributions}
+\begin{itemize}
+  \item Pipeline reproductible et sans fuite de données (\texttt{src/}, tests unitaires, intégration continue).
+  \item Analyse exploratoire et tests statistiques justifiés (chapitres~\ref{ch:eda} et~\ref{ch:stats}).
+  \item Comparaison rigoureuse de 7 classifieurs (Zero-R, KNN, arbre CART, forêt aléatoire, Naive Bayes gaussien et multinomial, SVM) optimisés par GridSearchCV (K=5).
+  \item Évaluation honnête sur KDDTest+ et tests de McNemar entre modèles.
+  \item Application interactive Streamlit (tableau de bord EDA, tests, performances, prédiction temps réel et par lot).
+\end{itemize}
+\section{Organisation du rapport}
+\todo{Une phrase par chapitre.}
