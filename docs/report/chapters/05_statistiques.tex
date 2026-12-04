@@ -1,0 +1,17 @@
+\chapter{Analyse statistique et tests d'hypothèses}\label{ch:stats}
+% Propriétaire : P3 -- sources : notebooks/03_statistical_tests.ipynb, results/statistique/tables/
+\section{Choix des tests}
+\todo{Tableau question / test / justification (cf. notebook 03) ; $\alpha=0{,}05$ ; correction de Holm~\cite{holm1979}.}
+\section{Indépendance des variables catégorielles (\texorpdfstring{$\chi^2$}{chi2})}
+\todo{summary\_tests.csv : service (V de Cramér 0,82), flag (0,77), protocol\_type (0,28) ; règle de Cochran vérifiée ;
+correction de la version précédente (37,7\,\% d'effectifs attendus $<5$).}
+\section{Normalité (Shapiro--Wilk~\cite{shapiro1965}) et homoscédasticité (Levene)}
+\todo{Normalité rejetée pour 31/31 variables testables ; Levene rejette l'égalité des variances.}
+\section{Comparaisons de groupes}
+\subsection{Mann--Whitney~\cite{mann1947} : normal vs attaque}
+\todo{34/37 variables significatives après Holm ; plus grands effets : dst\_bytes, src\_bytes, dst\_host\_srv\_count (|r|$\approx$0,8).}
+\subsection{Kruskal--Wallis~\cite{kruskal1952} et post-hoc}
+\todo{ANOVA $\eta^2=0{,}0004$ vs Kruskal $\varepsilon^2=0{,}54$ sur src\_bytes : pourquoi le test paramétrique trompe ;
+post-hoc : Normal vs U2R non significatif ($p_{Holm}=0{,}42$).}
+\section{Corrélations de Spearman et redondance}
+\fig[0.6]{statistique/figures/spearman_with_attack.png}{Corrélation de Spearman avec la cible binaire}{fig:spear}
