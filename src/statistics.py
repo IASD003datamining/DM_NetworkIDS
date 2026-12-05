@@ -1,3 +1,27 @@
+"""Statistical hypothesis tests for the NSL-KDD EDA.
+
+Each function returns a plain dict (one row of the final summary table) with
+the hypotheses, statistic, p-value, effect size, decision and whether the
+test's assumptions hold. Choice of tests:
+
+* Chi-square of independence   : categorical feature x class (+ Cramer's V).
+  Validity requires expected counts >= 5 in >= 80 % of the cells (Cochran);
+  rare levels are merged into "other" before testing.
+* Shapiro-Wilk                 : normality of numeric features (n <= 5000,
+  random subsample) -> justifies non-parametric tests below.
+* Levene                       : homogeneity of variances (ANOVA assumption).
+* Mann-Whitney U               : numeric feature, normal vs attack
+  (2 independent groups, non-normal) + rank-biserial effect size.
+* Kruskal-Wallis H             : numeric feature across the 5 categories
+  (k independent groups, non-normal) + epsilon-squared effect size,
+  followed by pairwise Mann-Whitney post-hoc with Holm correction.
+* One-way ANOVA                : reported for comparison only, its assumptions
+  (normality, equal variances) are violated on this data.
+* Spearman rho                 : monotonic association feature <-> target and
+  feature <-> feature (redundancy).
+* Holm-Bonferroni              : family-wise error control when many features
+  are tested at once.
+"""
 from __future__ import annotations
 
 import itertools
