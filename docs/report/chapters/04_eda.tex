@@ -1,16 +1,105 @@
 \chapter{Analyse exploratoire}\label{ch:eda}
-% Propriétaire : P2 -- sources : notebooks/02_eda.ipynb, results/eda/
+Ce chapitre présente les principaux constats de l'analyse exploratoire (notebook \texttt{02\_eda},
+module \texttt{src/eda.py}) et les décisions de prétraitement qu'ils motivent. Les calculs sont faits
+sur KDDTrain+.
+
 \section{Distribution des classes}
-\fig{eda/figures/class_distribution.png}{Répartition des catégories et types d'attaques (KDDTrain+)}{fig:classes}
-\todo{Déséquilibre : U2R 52 (0,04\,\%), R2L 995 (0,79\,\%) $\Rightarrow$ macro-F1, validation stratifiée.}
+La figure~\ref{fig:classes} montre un déséquilibre très marqué. Le trafic normal représente 53,5\,\% des
+enregistrements et les attaques DoS 36,5\,\%, mais les familles R2L (995 enregistrements, 0,79\,\%) et
+surtout U2R (52 enregistrements, 0,04\,\%) sont rarissimes. À l'intérieur des familles, deux types
+dominent : \texttt{neptune} représente à lui seul 32,7\,\% du jeu, alors que certains types comme
+\texttt{spy} ou \texttt{perl} n'ont que 2 ou 3 exemples.
+
+\fig{eda/figures/class_distribution.png}{Répartition des catégories et des types d'attaques (KDDTrain+, échelle logarithmique)}{fig:classes}
+
+Ce déséquilibre impose trois choix : utiliser une validation croisée \emph{stratifiée}, qui conserve
+les proportions dans chaque pli ; comparer les modèles avec le \emph{macro-F1} plutôt qu'avec
+l'exactitude ; et explorer la pondération des classes (\texttt{class\_weight}) dans les grilles
+d'hyperparamètres. La classification en 23 types fins n'est pas réalisable (certains types n'ont pas
+assez d'exemples pour cinq plis) : nous nous limitons aux tâches binaire et en cinq classes.
+
 \section{Variables numériques}
-\fig{eda/figures/numeric_distributions_log.png}{Distributions (échelle log1p) normal vs attaque}{fig:num}
-\fig[0.7]{eda/figures/skewness_log_transform.png}{Asymétrie avant/après log1p}{fig:skew}
-\fig{eda/figures/boxplots_by_category.png}{Boîtes à moustaches par catégorie}{fig:box}
+Les variables de volume et de comptage sont extrêmement asymétriques : la plupart des connexions
+échangent peu d'octets, quelques-unes en échangent des millions. Sur l'échelle originale, les
+histogrammes se réduisent à une barre près de zéro. Après une transformation $\log(1+x)$
+(figure~\ref{fig:num}), les distributions des connexions normales et des attaques deviennent lisibles
+et clairement différentes.
+
+\fig{eda/figures/numeric_distributions_log.png}{Distributions des principales variables numériques (échelle log1p), trafic normal et attaques}{fig:num}
+
+La transformation réduit fortement l'asymétrie des variables de volume (figure~\ref{fig:skew}) :
+de 191 à 0,31 pour \texttt{src\_bytes} et de 290 à 0,49 pour \texttt{dst\_bytes}. Elle est moins efficace
+sur les compteurs presque toujours nuls (\texttt{num\_root}, \texttt{num\_compromised}), dont
+l'asymétrie résiduelle vient du très grand nombre de zéros.
+
+\fig[0.75]{eda/figures/skewness_log_transform.png}{Coefficient d'asymétrie avant et après la transformation log1p}{fig:skew}
+
+Les médianes par famille (tableau~\ref{tab:profils}) résument des profils très différents. Une
+attaque DoS typique n'échange aucun octet, mais elle appartient à une rafale de 172 connexions vers le
+même hôte en deux secondes, dont 100\,\% sont en erreur de synchronisation (\texttt{serror\_rate}).
+Les sondes ne transfèrent presque rien. Les attaques R2L et U2R, au contraire, ressemblent à des
+sessions normales : connexion authentifiée (\texttt{logged\_in} = 1), volumes comparables à ceux du
+trafic normal, une seule connexion à la fois.
+
+\begin{table}[H]\centering\caption{Médianes de quelques variables par famille (KDDTrain+)}\label{tab:profils}
+\begin{tabular}{lrrrrrr}\toprule
+Famille & \texttt{src\_bytes} & \texttt{dst\_bytes} & \texttt{count} & \texttt{serror\_rate} & \texttt{same\_srv\_rate} & \texttt{logged\_in} \\\midrule
+Normal & 233 & 379 & 4 & 0 & 1,00 & 1 \\
+DoS & 0 & 0 & 172 & 1,00 & 0,07 & 0 \\
+Probe & 1 & 0 & 1 & 0 & 1,00 & 0 \\
+R2L & 334 & 0 & 1 & 0 & 1,00 & 1 \\
+U2R & 273 & 2\,907 & 1 & 0 & 1,00 & 1 \\\bottomrule
+\end{tabular}\end{table}
+
+La figure~\ref{fig:box} confirme visuellement ces écarts. Elle montre aussi que les distributions de
+U2R et de Normal se recouvrent largement sur les variables de volume, ce que les tests du
+chapitre~\ref{ch:stats} confirmeront.
+
+\fig{eda/figures/boxplots_by_category.png}{Boîtes à moustaches par famille (échelle log1p)}{fig:box}
+
 \section{Variables catégorielles}
-\fig{eda/figures/flag_by_category.png}{\texttt{flag} par catégorie : S0 caractérise les SYN floods}{fig:flag}
-\fig{eda/figures/service_by_category.png}{Services les plus fréquents par catégorie}{fig:service}
+Les trois variables catégorielles portent une information très forte.
+\begin{itemize}
+  \item \textbf{\texttt{flag}} (11 valeurs) décrit l'état final de la connexion. L'état \texttt{S0}
+        (demande de connexion restée sans réponse) concerne 74,8\,\% des attaques DoS et 99\,\% des
+        connexions dans cet état sont des attaques : c'est la signature d'une inondation SYN
+        (\texttt{neptune}). L'état \texttt{SF} (connexion normale terminée) concerne 94\,\% du trafic
+        normal, mais aussi la grande majorité des attaques R2L et U2R (figure~\ref{fig:flag}).
+  \item \textbf{\texttt{service}} (70 valeurs) : le trafic normal est dominé par \texttt{http},
+        \texttt{domain\_u} et \texttt{smtp} ; les attaques DoS et Probe visent surtout le service
+        \texttt{private} (ports non standard), \texttt{ecr\_i} et \texttt{eco\_i} (ICMP) ; les attaques
+        R2L et U2R passent par \texttt{ftp}, \texttt{ftp\_data} et \texttt{telnet}
+        (figure~\ref{fig:service}).
+  \item \textbf{\texttt{protocol\_type}} (3 valeurs) : 35,5\,\% des sondes utilisent ICMP (requêtes
+        \emph{ping} de balayage), alors que les attaques R2L sont exclusivement en TCP.
+\end{itemize}
+
+\fig{eda/figures/flag_by_category.png}{Répartition de \texttt{flag} par famille}{fig:flag}
+\fig{eda/figures/service_by_category.png}{Services les plus fréquents par famille}{fig:service}
+
 \section{Corrélations}
-\fig[0.95]{eda/figures/spearman_correlation_heatmap.png}{Matrice de corrélation de Spearman}{fig:corr}
+Les variables étant asymétriques et non normales, nous utilisons la corrélation de Spearman, fondée
+sur les rangs, qui capte toute relation monotone (figure~\ref{fig:corr}). Neuf paires de variables ont
+une corrélation absolue supérieure à 0,9 : \texttt{serror\_rate} et \texttt{srv\_serror\_rate} (0,97),
+\texttt{rerror\_rate} et \texttt{srv\_rerror\_rate} (0,97), ou encore \texttt{same\_srv\_rate} et
+\texttt{diff\_srv\_rate} ($-0{,}92$). Ces variables mesurent presque la même chose, une fois à l'échelle
+de l'hôte et une fois à celle du service.
+
+\fig[0.95]{eda/figures/spearman_correlation_heatmap.png}{Matrice de corrélation de Spearman des variables numériques}{fig:corr}
+
+Ces redondances ne gênent pas les arbres de décision, qui choisissent l'une des variables
+corrélées, mais elles violent l'hypothèse d'indépendance conditionnelle du Naive Bayes, qui compte
+plusieurs fois la même information. Nous les conservons, car elles ne nuisent pas aux modèles
+retenus et peuvent porter des nuances utiles.
+
 \section{Synthèse et implications pour le prétraitement}
-\todo{4 constats (asymétrie, constante, redondance, déséquilibre) et décision associée.}
+\begin{table}[H]\centering\caption{Constats de l'analyse exploratoire et décisions associées}\label{tab:eda_decisions}
+\begin{tabularx}{\linewidth}{XX}\toprule
+Constat & Décision \\\midrule
+Asymétrie extrême des volumes et compteurs (jusqu'à 290) & transformation $\log(1+x)$ puis standardisation \\
+\texttt{num\_outbound\_cmds} constante & suppression \\
+Valeurs aberrantes très souvent liées aux attaques & conservation \\
+Variables catégorielles nominales très informatives & encodage one-hot \\
+Fort déséquilibre des classes (U2R : 0,04\,\%) & validation stratifiée, macro-F1, \texttt{class\_weight} \\
+Paires de variables redondantes ($|\rho| > 0{,}9$) & conservées, impact discuté pour Naive Bayes \\\bottomrule
+\end{tabularx}\end{table}
