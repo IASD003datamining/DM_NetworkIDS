@@ -1,16 +1,74 @@
 \chapter{Cybersécurité et détection d'intrusions}\label{ch:contexte}
+
 \section{Systèmes de détection d'intrusions}
-\todo{Définition (Denning~\cite{denning1987}), HIDS vs NIDS, détection par signatures vs par anomalies,
-compromis taux de détection / fausses alertes.}
+Un système de détection d'intrusions surveille un système informatique ou un réseau afin d'y repérer
+des activités qui violent sa politique de sécurité. Le modèle fondateur de Denning~\cite{denning1987}
+repose sur une idée simple : une activité malveillante se traduit par un comportement statistiquement
+différent de l'usage normal.
+
+On distingue deux familles selon ce qui est observé :
+\begin{itemize}
+  \item les \textbf{HIDS} (\emph{host-based}) analysent l'activité d'une machine : journaux système,
+        appels système, intégrité des fichiers ;
+  \item les \textbf{NIDS} (\emph{network-based}) analysent le trafic : en-têtes de paquets, statistiques
+        de connexions, contenu applicatif. Ce projet relève de cette catégorie : chaque observation est
+        une connexion réseau résumée par des statistiques.
+\end{itemize}
+
+Et deux familles selon la méthode de détection :
+\begin{itemize}
+  \item la \textbf{détection par signatures} compare le trafic à une base de motifs d'attaques connues.
+        Elle produit peu de fausses alertes mais ne détecte pas les attaques nouvelles ;
+  \item la \textbf{détection par anomalies ou par apprentissage} construit un modèle du comportement
+        à partir des données. Elle peut reconnaître des variantes d'attaques, au prix de fausses
+        alertes plus fréquentes.
+\end{itemize}
+Les classifieurs supervisés utilisés ici se situent entre les deux : ils apprennent à partir
+d'exemples étiquetés de trafic normal et malveillant, et leur capacité à reconnaître des attaques
+nouvelles est précisément l'une des questions étudiées.
+
 \section{Taxonomie des attaques de NSL-KDD}
-\begin{table}[H]\centering\caption{Familles d'attaques}\label{tab:familles}
-\begin{tabular}{lll}\toprule
+Les attaques du jeu de données sont regroupées en quatre familles (tableau~\ref{tab:familles}),
+selon la taxonomie de la compétition KDD Cup~99 reprise par Tavallaee et al.~\cite{tavallaee2009}.
+
+\begin{table}[H]\centering\caption{Familles d'attaques de NSL-KDD}\label{tab:familles}
+\begin{tabularx}{\linewidth}{lXX}\toprule
 Famille & Principe & Exemples \\\midrule
-DoS & saturer un service & neptune (SYN flood), smurf, teardrop \\
-Probe & reconnaissance / balayage & satan, ipsweep, portsweep, nmap \\
-R2L & accès distant non autorisé & guess\_passwd, warezclient, imap \\
-U2R & élévation de privilèges & buffer\_overflow, rootkit, perl \\\bottomrule
-\end{tabular}\end{table}
+DoS (\emph{Denial of Service}) & rendre un service indisponible en le saturant de requêtes
+  & \texttt{neptune} (SYN flood), \texttt{smurf}, \texttt{teardrop}, \texttt{back} \\
+Probe & reconnaissance du réseau : balayage d'adresses ou de ports
+  & \texttt{satan}, \texttt{ipsweep}, \texttt{portsweep}, \texttt{nmap} \\
+R2L (\emph{Remote to Local}) & obtenir un accès local depuis une machine distante sans compte légitime
+  & \texttt{guess\_passwd}, \texttt{warezclient}, \texttt{ftp\_write}, \texttt{imap} \\
+U2R (\emph{User to Root}) & un utilisateur local obtient les privilèges administrateur
+  & \texttt{buffer\_overflow}, \texttt{rootkit}, \texttt{loadmodule}, \texttt{perl} \\\bottomrule
+\end{tabularx}\end{table}
+
+Ces familles laissent des traces très différentes dans les attributs d'une connexion. Une attaque
+DoS génère un grand nombre de connexions courtes et souvent incomplètes vers un même service ; une
+sonde (Probe) contacte de nombreux ports ou hôtes différents ; une attaque R2L ou U2R ressemble au
+contraire à une session ordinaire (connexion établie, volume de données modéré), et ne se distingue
+que par des indicateurs de contenu comme le nombre d'échecs de connexion ou l'obtention d'un shell
+administrateur. Cette différence explique pourquoi les deux dernières familles sont, de loin, les plus
+difficiles à détecter.
+
 \section{Pourquoi l'exactitude ne suffit pas}
-\todo{Coût asymétrique : une attaque manquée (faux négatif) vs une fausse alerte (faux positif);
-classes rares R2L/U2R ; d'où le macro-F1, le rappel par classe, FPR et FNR.}
+Dans un IDS, les deux types d'erreurs n'ont pas le même coût :
+\begin{itemize}
+  \item un \textbf{faux négatif} (attaque non détectée) peut conduire à une compromission complète du
+        système ;
+  \item un \textbf{faux positif} (fausse alerte) mobilise un analyste et, en grand nombre, conduit à
+        ignorer les alertes.
+\end{itemize}
+De plus, les classes sont fortement déséquilibrées : un classifieur qui ignorerait entièrement les
+classes R2L et U2R perdrait moins de 1\,\% d'exactitude sur les données d'apprentissage. Nous
+privilégions donc :
+\begin{itemize}
+  \item le \textbf{macro-F1}, moyenne non pondérée des F1 de chaque classe, qui donne le même poids
+        aux classes rares qu'aux classes majoritaires ;
+  \item le \textbf{rappel par classe}, en particulier pour R2L et U2R ;
+  \item le \textbf{taux de fausses alertes} (FPR) et le \textbf{taux d'attaques manquées} (FNR) pour
+        la tâche binaire ;
+  \item le \textbf{ROC-AUC}, qui mesure la qualité du classement des connexions indépendamment du seuil
+        de décision.
+\end{itemize}
