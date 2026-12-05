@@ -1,17 +1,141 @@
 \chapter{Analyse statistique et tests d'hypothèses}\label{ch:stats}
-% Propriétaire : P3 -- sources : notebooks/03_statistical_tests.ipynb, results/statistique/tables/
+Les tests sont implémentés dans \texttt{src/statistics.py}, vérifiés par des tests unitaires
+(\texttt{tests/test\_statistics.py}) et exécutés dans le notebook \texttt{03\_statistical\_tests}.
+Le seuil de signification est $\alpha = 0{,}05$. Lorsqu'un même test est répété sur de nombreuses
+variables, les p-valeurs sont corrigées par la méthode de Holm~\cite{holm1979}, qui contrôle le risque de
+trouver au moins un faux positif. Avec plus de 125\,000 observations, presque toute différence devient
+significative : nous accompagnons donc chaque test d'une \emph{taille d'effet}, qui indique si la
+différence est importante en pratique.
+
 \section{Choix des tests}
-\todo{Tableau question / test / justification (cf. notebook 03) ; $\alpha=0{,}05$ ; correction de Holm~\cite{holm1979}.}
+\begin{table}[H]\centering\caption{Tests utilisés et justification}\label{tab:choix_tests}
+\begin{tabularx}{\linewidth}{XlX}\toprule
+Question & Test & Justification \\\midrule
+Une variable catégorielle est-elle liée à la classe ? & $\chi^2$ d'indépendance + V de Cramér & deux variables catégorielles, grand effectif \\
+Les variables numériques sont-elles normales ? & Shapiro--Wilk~\cite{shapiro1965} & vérifier l'hypothèse des tests paramétriques \\
+Les variances sont-elles égales entre classes ? & Levene (centré sur la médiane) & hypothèse de l'ANOVA \\
+Une variable diffère-t-elle entre normal et attaque ? & Mann--Whitney U~\cite{mann1947} + $r$ bisérial de rang & deux groupes indépendants, données non normales \\
+Une variable diffère-t-elle entre les 5 familles ? & Kruskal--Wallis~\cite{kruskal1952} + $\varepsilon^2$, post-hoc par paires & plus de deux groupes, données non normales \\
+Quelles variables sont liées de façon monotone à la cible ? & corrélation de Spearman & données ordinales ou asymétriques \\\bottomrule
+\end{tabularx}\end{table}
+
 \section{Indépendance des variables catégorielles (\texorpdfstring{$\chi^2$}{chi2})}
-\todo{summary\_tests.csv : service (V de Cramér 0,82), flag (0,77), protocol\_type (0,28) ; règle de Cochran vérifiée ;
-correction de la version précédente (37,7\,\% d'effectifs attendus $<5$).}
-\section{Normalité (Shapiro--Wilk~\cite{shapiro1965}) et homoscédasticité (Levene)}
-\todo{Normalité rejetée pour 31/31 variables testables ; Levene rejette l'égalité des variances.}
+Le test du $\chi^2$ compare les effectifs observés d'un tableau de contingence à ceux attendus sous
+l'hypothèse d'indépendance ($H_0$ : la variable et la classe sont indépendantes). Il n'est valide que
+si les effectifs attendus sont suffisamment grands : selon la règle de Cochran, au plus 20\,\% des cases
+doivent avoir un effectif attendu inférieur à 5. Une première version de notre analyse croisait
+\texttt{protocol\_type} avec les 23 étiquettes fines ; 37,7\,\% des cases avaient alors un effectif
+attendu inférieur à 5, et le test n'était pas valide. Nous croisons désormais chaque variable avec la
+cible binaire ou avec les cinq familles et, pour \texttt{service}, nous regroupons les modalités rares
+au-delà des 20 plus fréquentes dans une modalité \og other \fg{}.
+
+L'intensité de la liaison est mesurée par le V de Cramér,
+$V = \sqrt{\chi^2 / \big(n\,(\min(r,c)-1)\big)}$, compris entre 0 (indépendance) et 1 (liaison parfaite).
+
+\begin{table}[H]\centering\caption{Tests du $\chi^2$ d'indépendance (KDDTrain+, $n$ = 125\,973)}\label{tab:chi2}
+\begin{tabular}{llrrrc}\toprule
+Variable & Cible & $\chi^2$ & $p$ & V de Cramér & Cases attendues $<5$ \\\midrule
+\texttt{service} (top 20) & binaire & 85\,286 & $<10^{-300}$ & 0,82 & 0\,\% \\
+\texttt{flag} & binaire & 75\,652 & $<10^{-300}$ & 0,77 & 0\,\% \\
+\texttt{protocol\_type} & binaire & 10\,029 & $<10^{-300}$ & 0,28 & 0\,\% \\
+\texttt{protocol\_type} & 5 familles & 25\,578 & $<10^{-300}$ & 0,32 & 6,7\,\% \\\bottomrule
+\end{tabular}\end{table}
+
+Tous les tests sont valides et rejettent l'indépendance. Les liaisons sont très fortes pour
+\texttt{service} et \texttt{flag}, et moyennes pour \texttt{protocol\_type}. Les variables
+catégorielles sont donc des prédicteurs essentiels, ce que confirme l'analyse d'importance du
+chapitre~\ref{ch:discussion}.
+
+\section{Normalité et homogénéité des variances}
+Le test de Shapiro--Wilk a été appliqué à chaque variable numérique, sur un sous-échantillon aléatoire
+de 5\,000 observations (limite de validité du test). Sur les 37 variables numériques, 6 sont presque
+constantes et ne peuvent pas être testées. La normalité est \textbf{rejetée pour les 31 autres}
+($p < 10^{-60}$ dans tous les cas). Le test de Levene rejette par ailleurs l'égalité des variances de
+\texttt{src\_bytes} entre les cinq familles ($p < 10^{-8}$).
+
+Les deux hypothèses de l'ANOVA (normalité et homoscédasticité) sont donc violées. Le
+tableau~\ref{tab:anova_kw} montre pourquoi ce n'est pas un détail. Sur \texttt{src\_bytes}, l'ANOVA
+conclut certes à une différence significative, mais avec une taille d'effet $\eta^2 = 0{,}0004$,
+c'est-à-dire négligeable : quelques transferts gigantesques écrasent les moyennes. Le test de
+Kruskal--Wallis, qui compare les rangs, révèle au contraire un effet très fort ($\varepsilon^2 = 0{,}54$).
+Les tests non paramétriques sont donc le bon choix pour ces données.
+
+\begin{table}[H]\centering\caption{ANOVA et Kruskal--Wallis sur \texttt{src\_bytes} selon la famille}\label{tab:anova_kw}
+\begin{tabular}{lrrlc}\toprule
+Test & Statistique & $p$ & Taille d'effet & Hypothèses respectées \\\midrule
+Levene & 11,5 & $<10^{-8}$ & -- & oui \\
+ANOVA à un facteur & $F$ = 11,5 & $<10^{-8}$ & $\eta^2$ = 0,0004 & \textbf{non} \\
+Kruskal--Wallis & $H$ = 68\,347 & $<10^{-300}$ & $\varepsilon^2$ = 0,54 & oui \\\bottomrule
+\end{tabular}\end{table}
+
 \section{Comparaisons de groupes}
-\subsection{Mann--Whitney~\cite{mann1947} : normal vs attaque}
-\todo{34/37 variables significatives après Holm ; plus grands effets : dst\_bytes, src\_bytes, dst\_host\_srv\_count (|r|$\approx$0,8).}
-\subsection{Kruskal--Wallis~\cite{kruskal1952} et post-hoc}
-\todo{ANOVA $\eta^2=0{,}0004$ vs Kruskal $\varepsilon^2=0{,}54$ sur src\_bytes : pourquoi le test paramétrique trompe ;
-post-hoc : Normal vs U2R non significatif ($p_{Holm}=0{,}42$).}
-\section{Corrélations de Spearman et redondance}
-\fig[0.6]{statistique/figures/spearman_with_attack.png}{Corrélation de Spearman avec la cible binaire}{fig:spear}
+\subsection{Mann--Whitney : trafic normal contre attaques}
+Pour chaque variable numérique, le test de Mann--Whitney compare les distributions du trafic normal
+et des attaques ($H_0$ : même distribution). La taille d'effet est le coefficient $r$ bisérial de rang,
+compris entre $-1$ et $1$ ; une valeur négative signifie que la variable est plus faible pour les
+attaques. Après correction de Holm, \textbf{34 variables sur 37} diffèrent significativement. Le
+tableau~\ref{tab:mw} présente les plus grands effets.
+
+\begin{table}[H]\centering\caption{Mann--Whitney : les plus grandes tailles d'effet (normal contre attaque)}\label{tab:mw}
+\begin{tabular}{lrrr}\toprule
+Variable & Médiane normal & Médiane attaque & $r$ bisérial \\\midrule
+\texttt{dst\_bytes} & 379 & 0 & $-0{,}80$ \\
+\texttt{src\_bytes} & 233 & 0 & $-0{,}80$ \\
+\texttt{dst\_host\_srv\_count} & 255 & 12 & $-0{,}79$ \\
+\texttt{same\_srv\_rate} & 1,00 & 0,08 & $-0{,}75$ \\
+\texttt{dst\_host\_same\_srv\_rate} & 1,00 & 0,05 & $-0{,}73$ \\
+\texttt{diff\_srv\_rate} & 0,00 & 0,06 & $+0{,}69$ \\
+\texttt{logged\_in} & 1 & 0 & $-0{,}68$ \\\bottomrule
+\end{tabular}\end{table}
+
+Une attaque typique n'échange pas de données, n'est pas authentifiée et vise des services variés,
+alors qu'une connexion normale est une session établie qui transfère des données vers un service
+habituel.
+
+\subsection{Kruskal--Wallis et comparaisons post-hoc}
+Le test de Kruskal--Wallis généralise le test de Mann--Whitney aux cinq familles. Après correction de
+Holm, \textbf{36 variables sur 37} distinguent significativement au moins deux familles. Les plus
+grands effets concernent \texttt{same\_srv\_rate} ($\varepsilon^2 = 0{,}64$), \texttt{srv\_serror\_rate}
+(0,59) et \texttt{serror\_rate} (0,58), variables qui caractérisent les attaques DoS.
+
+Un test global significatif ne dit pas \emph{quelles} familles diffèrent. Nous complétons donc l'analyse
+par des comparaisons par paires (Mann--Whitney, correction de Holm) sur \texttt{src\_bytes}
+(tableau~\ref{tab:posthoc}). Toutes les paires diffèrent, sauf \textbf{Normal et U2R} ($p_{\text{Holm}} = 0{,}42$).
+Les attaques U2R, comme un débordement de tampon, se déroulent dans une session qui transfère des
+volumes ordinaires : c'est précisément ce qui les rend si difficiles à détecter.
+
+\begin{table}[H]\centering\caption{Comparaisons post-hoc de \texttt{src\_bytes} entre familles}\label{tab:posthoc}
+\begin{tabular}{llrrc}\toprule
+Famille 1 & Famille 2 & $r$ bisérial & $p_{\text{Holm}}$ & Significatif \\\midrule
+DoS & Normal & 0,80 & $<10^{-300}$ & oui \\
+DoS & Probe & 0,43 & $<10^{-300}$ & oui \\
+DoS & R2L & 0,85 & $<10^{-300}$ & oui \\
+DoS & U2R & 0,66 & $<10^{-50}$ & oui \\
+Normal & Probe & $-0{,}90$ & $<10^{-300}$ & oui \\
+Normal & R2L & 0,53 & $<10^{-100}$ & oui \\
+Normal & U2R & 0,06 & 0,42 & \textbf{non} \\
+Probe & R2L & 0,95 & $<10^{-300}$ & oui \\
+Probe & U2R & 0,59 & $<10^{-13}$ & oui \\
+R2L & U2R & $-0{,}18$ & 0,04 & oui \\\bottomrule
+\end{tabular}\end{table}
+
+\section{Corrélations de Spearman avec la cible}
+La corrélation de Spearman entre chaque variable et la cible binaire (figure~\ref{fig:spear}) donne un
+classement simple des variables les plus discriminantes : \texttt{dst\_bytes} ($\rho = -0{,}75$),
+\texttt{same\_srv\_rate} ($-0{,}74$), \texttt{src\_bytes} ($-0{,}71$), \texttt{logged\_in} ($-0{,}69$)
+et \texttt{dst\_host\_srv\_count} ($-0{,}69$) sont les plus liées à l'absence d'attaque, tandis que
+\texttt{diff\_srv\_rate} ($+0{,}68$) et \texttt{serror\_rate} ($+0{,}66$) augmentent avec les attaques.
+
+\fig[0.6]{statistique/figures/spearman_with_attack.png}{Corrélation de Spearman de chaque variable avec la cible binaire}{fig:spear}
+
+\section{Synthèse}
+Les tests confirment statistiquement ce que suggérait l'analyse exploratoire :
+\begin{itemize}
+  \item les trois variables catégorielles sont fortement liées à la présence d'une attaque ;
+  \item aucune variable numérique n'est normale, ce qui justifie le recours aux tests de rang et la
+        transformation logarithmique avant les méthodes fondées sur des distances ;
+  \item presque toutes les variables distinguent le trafic normal des attaques, avec des effets
+        souvent très forts ;
+  \item mais les attaques U2R sont statistiquement indiscernables du trafic normal sur les volumes
+        échangés, ce qui annonce les difficultés de détection de cette classe.
+\end{itemize}
