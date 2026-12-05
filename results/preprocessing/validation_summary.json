@@ -1,0 +1,49 @@
+{
+  "raw_records": 125973,
+  "attributes": 41,
+  "min_records_required": 10000,
+  "min_attributes_required": 10,
+  "records_ok": true,
+  "attributes_ok": true,
+  "train_shape": [
+    125973,
+    45
+  ],
+  "test_shape": [
+    22544,
+    45
+  ],
+  "duplicates": {
+    "train": {
+      "exact_duplicates": 0,
+      "feature_duplicates": 16,
+      "feature_duplicates_with_conflicting_labels": 15
+    },
+    "test": {
+      "exact_duplicates": 0,
+      "feature_duplicates": 57,
+      "feature_duplicates_with_conflicting_labels": 57
+    }
+  },
+  "unseen_test_labels": [
+    "apache2",
+    "httptunnel",
+    "mailbomb",
+    "mscan",
+    "named",
+    "processtable",
+    "ps",
+    "saint",
+    "sendmail",
+    "snmpgetattack",
+    "snmpguess",
+    "sqlattack",
+    "udpstorm",
+    "worm",
+    "xlock",
+    "xsnoop",
+    "xterm"
+  ],
+  "unseen_test_records": 3750,
+  "train_test_feature_overlap": 664
+}
