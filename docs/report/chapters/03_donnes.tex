@@ -1,0 +1,24 @@
+\chapter{Le jeu de données NSL-KDD}\label{ch:donnees}
+\section{Origine}
+NSL-KDD~\cite{tavallaee2009} corrige KDD'99 (suppression des doublons, rééquilibrage des niveaux de difficulté).
+\section{Description et conformité au cahier des charges}
+\begin{table}[H]\centering\caption{Caractéristiques des fichiers}\label{tab:dataset}
+\begin{tabular}{lrr}\toprule
+ & KDDTrain+ & KDDTest+\\\midrule
+Enregistrements bruts & 125\,973 & 22\,544\\
+Attributs (features) & 41 & 41\\
+dont catégoriels & 3 & 3\\
+Types d'attaques & 22 & 37\\
+Part d'attaques & 46,5\,\% & 56,9\,\%\\
+Valeurs manquantes & 0 & 0\\
+Doublons exacts & 0 & 0\\\bottomrule
+\end{tabular}\end{table}
+Le jeu brut dépasse les minima imposés (10\,000 enregistrements, 10 attributs).
+La colonne \texttt{difficulty} est exclue des variables explicatives (elle dérive des étiquettes).
+\section{Qualité des données}
+\todo{Table data\_quality\_report.csv (extraits) ; \texttt{num\_outbound\_cmds} constante ;
+15 groupes de vecteurs identiques à étiquettes contradictoires (bruit d'étiquetage, conservés) ;
+valeurs aberrantes IQR (outliers\_iqr.csv) conservées car signatures d'attaques.}
+\section{Décalage de distribution entre apprentissage et test}
+17 types d'attaques de KDDTest+ (3\,750 enregistrements, 16,6\,\%) sont absents de KDDTrain+ ;
+la proportion de R2L passe de 0,8\,\% à 12,8\,\%. \todo{Conséquences méthodologiques.}
