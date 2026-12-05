@@ -1,0 +1,16 @@
+\chapter{Cybersécurité et détection d'intrusions}\label{ch:contexte}
+\section{Systèmes de détection d'intrusions}
+\todo{Définition (Denning~\cite{denning1987}), HIDS vs NIDS, détection par signatures vs par anomalies,
+compromis taux de détection / fausses alertes.}
+\section{Taxonomie des attaques de NSL-KDD}
+\begin{table}[H]\centering\caption{Familles d'attaques}\label{tab:familles}
+\begin{tabular}{lll}\toprule
+Famille & Principe & Exemples \\\midrule
+DoS & saturer un service & neptune (SYN flood), smurf, teardrop \\
+Probe & reconnaissance / balayage & satan, ipsweep, portsweep, nmap \\
+R2L & accès distant non autorisé & guess\_passwd, warezclient, imap \\
+U2R & élévation de privilèges & buffer\_overflow, rootkit, perl \\\bottomrule
+\end{tabular}\end{table}
+\section{Pourquoi l'exactitude ne suffit pas}
+\todo{Coût asymétrique : une attaque manquée (faux négatif) vs une fausse alerte (faux positif);
+classes rares R2L/U2R ; d'où le macro-F1, le rappel par classe, FPR et FNR.}
