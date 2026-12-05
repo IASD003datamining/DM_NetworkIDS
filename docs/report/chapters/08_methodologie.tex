@@ -1,0 +1,155 @@
+\chapter{Méthodologie expérimentale}\label{ch:methodo}
+
+\section{Protocole}
+Le protocole est conçu pour qu'aucune information du jeu de test n'influence les choix :
+\begin{enumerate}
+  \item Chaque modèle est un \texttt{Pipeline} (prétraitement puis classifieur), défini dans
+        \texttt{src/models.py}.
+  \item Ses hyperparamètres sont réglés par \texttt{GridSearchCV} sur \textbf{KDDTrain+ uniquement}, en
+        validation croisée stratifiée à 5 plis (\texttt{StratifiedKFold}, mélange, graine 42). Chaque
+        configuration est entraînée 5 fois sur 4/5 des données et évaluée sur le cinquième restant.
+  \item Le critère de sélection est le \textbf{macro-F1} moyen sur les 5 plis. L'exactitude, le rappel
+        et la précision macro sont aussi enregistrés pour chaque configuration.
+  \item La meilleure configuration est réentraînée sur les 125\,973 enregistrements.
+  \item Le modèle déployé est celui qui a le meilleur macro-F1 de validation croisée. Ce choix est fait
+        \emph{avant} toute évaluation sur le test.
+  \item Tous les modèles sont évalués une seule fois sur KDDTest+ (\texttt{src/evaluate.py}).
+\end{enumerate}
+Le coût d'une prédiction KNN par recherche exhaustive croît linéairement avec le nombre
+d'exemples d'apprentissage, tandis que l'entraînement d'un SVM à noyau peut avoir un coût
+quadratique à cubique selon les données et le solveur. Pour limiter le coût expérimental, leurs
+grilles sont explorées sur un sous-échantillon stratifié de 10\,000 enregistrements, puis la
+meilleure configuration est réentraînée sur tout l'apprentissage. Les autres
+modèles sont réglés sur l'ensemble des données. Le script \texttt{python -m src.train} automatise
+l'ensemble ; l'option \texttt{--refit-only} reconstruit les modèles à partir des hyperparamètres déjà
+sélectionnés, sans relancer la recherche.
+
+\section{Grilles d'hyperparamètres}
+\begin{table}[H]\centering\caption{Grilles explorées par GridSearchCV}\label{tab:grilles}
+\begin{tabularx}{\linewidth}{lXr}\toprule
+Modèle & Hyperparamètres explorés & Candidats \\\midrule
+Zero-R & aucun (référence) & 1 \\
+KNN & $K \in \{1,3,5,7,11,15\}$ ; pondération uniforme ou par distance ; distance euclidienne ou Manhattan & 24 \\
+Arbre CART & critère Gini ou entropie ; profondeur $\in\{10, 20, \infty\}$ ; feuille minimale $\in\{1,5\}$ ; $\alpha_{ccp} \in \{0, 10^{-5}, 10^{-4}, 10^{-3}\}$ ; pondération des classes & 96 \\
+Forêt aléatoire & $B \in \{100, 200\}$ ; profondeur $\in\{20,\infty\}$ ; variables par nœud $\sqrt{d}$ ou $\log_2 d$ ; feuille minimale $\in\{1,2\}$ ; pondération des classes & 32 \\
+Naive Bayes gaussien & \texttt{var\_smoothing} $\in \{10^{-11}, \dots, 10^{-1}\}$ & 11 \\
+Naive Bayes multinomial & lissage de Laplace $\alpha \in \{0{,}01; 0{,}1; 0{,}5; 1; 2; 5\}$ & 6 \\
+SVM & linéaire : $C\in\{0{,}1;1;10\}$ ; RBF : $C\in\{1;10;100\}$, $\gamma\in\{\text{scale};0{,}01;0{,}1\}$ ; polynomial : degré $\in\{2,3\}$, $C\in\{1;10\}$ & 16 \\\bottomrule
+\end{tabularx}\end{table}
+
+Au total, 186 configurations sont évaluées par tâche. La validation croisée représente donc
+930 ajustements par tâche (186 configurations $\times$ 5 plis), auxquels s'ajoutent les
+réentraînements finaux des meilleures configurations sur l'ensemble d'apprentissage.
+
+\section{Résultats de l'optimisation}
+Les tableaux~\ref{tab:tuning_bin} et~\ref{tab:tuning_cat} donnent, pour chaque modèle, la meilleure
+configuration, son macro-F1 de validation croisée (moyenne $\pm$ écart-type sur les 5 plis) et son
+macro-F1 sur les plis d'entraînement. L'écart entre les deux mesure le surapprentissage.
+
+\begin{table}[H]\centering\small\caption{Optimisation -- tâche binaire}\label{tab:tuning_bin}
+\begin{tabularx}{\linewidth}{lXrr}\toprule
+Modèle & Meilleure configuration & CV macro-F1 & Train \\\midrule
+Forêt aléatoire & 200 arbres, profondeur libre, $\sqrt{d}$, classes pondérées & 0,9989 $\pm$ 0,0001 & 1,000 \\
+Arbre CART & Gini, profondeur libre, $\alpha_{ccp}=0$, classes pondérées & 0,9985 $\pm$ 0,0001 & 1,000 \\
+KNN & $K=1$, Manhattan & 0,9954 $\pm$ 0,0010 & 1,000 \\
+SVM & RBF, $C=10$, $\gamma=0{,}1$ & 0,9947 $\pm$ 0,0013 & 0,999 \\
+NB gaussien & \texttt{var\_smoothing} $=10^{-3}$ & 0,9600 $\pm$ 0,0013 & 0,960 \\
+NB multinomial & $\alpha = 0{,}01$ & 0,9185 $\pm$ 0,0017 & 0,919 \\
+Zero-R & -- & 0,3484 & 0,348 \\\bottomrule
+\end{tabularx}\end{table}
+
+\begin{table}[H]\centering\small\caption{Optimisation -- tâche multiclasse}\label{tab:tuning_cat}
+\begin{tabularx}{\linewidth}{lXrr}\toprule
+Modèle & Meilleure configuration & CV macro-F1 & Train \\\midrule
+Forêt aléatoire & 200 arbres, profondeur 20, feuille $\ge 2$, classes pondérées & 0,940 $\pm$ 0,025 & 0,983 \\
+Arbre CART & Gini, profondeur libre, $\alpha_{ccp}=0$ & 0,919 $\pm$ 0,026 & 0,999 \\
+SVM & linéaire, $C=0{,}1$ & 0,821 $\pm$ 0,082 & 0,883 \\
+KNN & $K=1$, euclidienne & 0,819 $\pm$ 0,075 & 1,000 \\
+NB multinomial & $\alpha = 0{,}01$ & 0,644 $\pm$ 0,026 & 0,651 \\
+NB gaussien & \texttt{var\_smoothing} $=10^{-3}$ & 0,591 $\pm$ 0,008 & 0,593 \\
+Zero-R & -- & 0,139 & 0,139 \\\bottomrule
+\end{tabularx}\end{table}
+
+Plusieurs enseignements se dégagent :
+\begin{itemize}
+  \item En binaire, la tâche est presque parfaitement résolue en validation croisée par tous les
+        modèles non triviaux. Les attaques présentes dans l'apprentissage sont très faciles à séparer.
+  \item En multiclasse, l'écart-type entre plis est bien plus grand (jusqu'à 0,08 pour le SVM et le
+        KNN). Avec seulement 52 exemples U2R, chaque pli n'en contient que 10 environ : quelques
+        erreurs suffisent à faire varier fortement le F1 de cette classe, donc le macro-F1.
+  \item Les modèles les plus flexibles (arbre sans élagage, KNN avec $K=1$) ont un score d'entraînement
+        de 1 : ils mémorisent les données. La validation croisée choisit pourtant ces configurations,
+        car les plis de validation contiennent les mêmes types d'attaques que l'apprentissage. Le
+        chapitre~\ref{ch:discussion} montre que ce choix ne se confirme pas sur des attaques inédites.
+  \item Les deux Naive Bayes ont un score d'entraînement presque égal au score de validation : ils ne
+        surapprennent pas, mais leur biais est élevé.
+\end{itemize}
+
+\section{Effet des principaux hyperparamètres}
+Les courbes de validation montrent comment le macro-F1 de validation croisée évolue en fonction d'un
+hyperparamètre, les autres étant fixés à leur meilleure valeur.
+
+\fig[0.7]{models/figures/knn_k_effect.png}{KNN : effet de $K$ et de la distance (tâche multiclasse)}{fig:knnk}
+Pour le KNN (figure~\ref{fig:knnk}), le score diminue quand $K$ augmente : les classes rares sont
+représentées par si peu d'exemples qu'un vote entre de nombreux voisins les noie dans les classes
+majoritaires. Le macro-F1 passe de 0,819 ($K=1$) à 0,797 ($K=15$, vote uniforme) ; la pondération par la
+distance atténue cette baisse (0,809 à $K=15$), et les deux distances donnent des scores presque identiques.
+
+\fig[0.7]{models/figures/tree_ccp_alpha.png}{Arbre de décision : effet de l'élagage coût-complexité}{fig:ccp}
+Pour l'arbre (figure~\ref{fig:ccp}), un élagage trop fort ($\alpha_{ccp} = 10^{-3}$) supprime les petites
+branches qui isolent les attaques R2L et U2R, et le macro-F1 chute de 0,919 à 0,810. Gini (0,919) et entropie (0,916) donnent des
+résultats très proches.
+
+\fig[0.7]{models/figures/svm_kernels.png}{SVM : comparaison des noyaux selon $C$}{fig:svm}
+\fig[0.7]{models/figures/rf_n_estimators.png}{Forêt aléatoire : effet du nombre d'arbres}{fig:rfn}
+\fig[0.7]{models/figures/gnb_var_smoothing.png}{Naive Bayes gaussien : effet du lissage de variance}{fig:gnb}
+
+Pour la forêt (figure~\ref{fig:rfn}), passer de 100 à 200 arbres n'apporte qu'un gain marginal (0,9394 contre 0,9400) :
+la variance est déjà bien réduite à 100 arbres. Pour le Naive Bayes gaussien (figure~\ref{fig:gnb}),
+un lissage de variance suffisant est indispensable : le macro-F1 passe de 0,366 avec $10^{-11}$ à
+0,591 avec $10^{-3}$, car de nombreuses variables sont presque constantes dans certaines classes.
+
+\section{Règles d'un arbre peu profond}\label{sec:regles}
+Pour illustrer l'interprétabilité des arbres, un arbre limité à 3 niveaux a été entraîné sur la tâche
+multiclasse (fichier \texttt{decision\_tree\_rules\_depth3.txt}). Les seuils portent sur les variables
+standardisées. Ses règles retrouvent les constats de l'analyse exploratoire :
+\begin{itemize}
+  \item la première coupure porte sur \texttt{src\_bytes}, la variable la plus discriminante du
+        chapitre~\ref{ch:stats} ;
+  \item faible volume émis et nombreuses connexions récentes vers le même hôte (\texttt{count} élevé)
+        donnent DoS, sauf si les services contactés sont très variés
+        (\texttt{dst\_host\_diff\_srv\_rate} élevé), ce qui signe un balayage (Probe) ;
+  \item faible volume et peu de connexions, mais une forte proportion de connexions depuis le même port
+        source (\texttt{dst\_host\_same\_src\_port\_rate}) donnent également Probe ;
+  \item un volume émis important vers le service \texttt{ecr\_i} (réponses ICMP) donne DoS, ce qui
+        correspond à l'attaque \texttt{smurf} ; ailleurs, un nombre élevé de conditions
+        compromises (\texttt{num\_compromised}) mène aussi à DoS.
+\end{itemize}
+Aucune feuille de cet arbre ne prédit R2L ou U2R : trois niveaux de questions ne suffisent pas à isoler
+des classes aussi rares, ce qui explique en partie pourquoi les arbres profonds sont nécessaires --- et
+pourquoi ils surapprennent.
+
+\section{Métriques d'évaluation}
+Pour une classe $c$, avec $TP$ les vrais positifs, $FP$ les faux positifs et $FN$ les faux négatifs :
+\[
+\text{Précision}_c = \frac{TP}{TP+FP}, \qquad \text{Rappel}_c = \frac{TP}{TP+FN}, \qquad
+F1_c = \frac{2\,\text{Précision}_c\,\text{Rappel}_c}{\text{Précision}_c + \text{Rappel}_c}.
+\]
+Le \textbf{macro-F1} est la moyenne non pondérée des $F1_c$ ; le \textbf{F1 pondéré} les pondère par
+l'effectif des classes. En binaire, nous calculons aussi le taux de fausses alertes
+$\text{FPR} = FP/(FP+TN)$ et le taux d'attaques manquées $\text{FNR} = FN/(FN+TP)$. Le \textbf{ROC-AUC}
+est l'aire sous la courbe du taux de vrais positifs en fonction du taux de faux positifs, quand le
+seuil de décision varie : il vaut 0,5 pour un classement aléatoire et 1 pour un classement parfait.
+En multiclasse, il est moyenné selon la stratégie un-contre-tous. S'y ajoutent l'exactitude équilibrée
+(moyenne des rappels), l'aire sous la courbe précision--rappel et le temps d'inférence.
+
+Pour savoir si deux modèles diffèrent réellement sur le même jeu de test, nous utilisons le test de
+McNemar~\cite{mcnemar1947}, recommandé par Dietterich~\cite{dietterich1998} pour comparer des
+classifieurs. Il ne considère que les exemples sur lesquels les deux modèles sont en désaccord :
+$n_{01}$ désigne les cas où le modèle A est correct et le modèle B incorrect, tandis que $n_{10}$
+désigne les cas où le modèle A est incorrect et le modèle B correct. Sous $H_0$ (mêmes taux
+d'erreur), le nombre $n_{01}$ suit, conditionnellement à $n=n_{01}+n_{10}$, une loi binomiale
+$\mathcal{B}(n, 1/2)$. La p-valeur est calculée par le test binomial exact bilatéral. Le seuil de
+significativité est fixé à $\alpha=0{,}05$. Pour les comparaisons par paires, les p-valeurs sont
+ajustées par la méthode step-down de Holm ; la significativité après correction est retenue lorsque
+la p-valeur ajustée est strictement inférieure à $0{,}05$.

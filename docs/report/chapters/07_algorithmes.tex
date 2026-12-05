@@ -1,0 +1,100 @@
+\chapter{Fondements théoriques des algorithmes}\label{ch:algos}
+On dispose d'un ensemble d'apprentissage $\{(\mathbf{x}_i, y_i)\}_{i=1}^{n}$, où $\mathbf{x}_i \in \mathbb{R}^d$
+est le vecteur prétraité d'une connexion ($d = 121$) et $y_i$ sa classe. Chaque algorithme construit une
+fonction $f$ qui associe une classe à tout nouveau vecteur $\mathbf{x}$. Les sept algorithmes étudiés
+représentent des familles très différentes : une référence triviale, une méthode à base d'instances,
+des arbres, un ensemble d'arbres, deux modèles probabilistes et une méthode à marge maximale.
+
+\section{Zero-R : la référence}
+Zero-R ignore les attributs et prédit toujours la classe la plus fréquente de l'apprentissage (ici,
+\og normal \fg{}). Il ne détecte donc aucune attaque. Sa seule utilité est de fixer un plancher : un
+modèle qui ne fait pas nettement mieux que Zero-R n'a rien appris. Sur nos données, il obtient une
+exactitude de 43\,\% sur KDDTest+ mais un macro-F1 de 0,30, ce qui illustre combien l'exactitude peut
+être trompeuse.
+
+\section{K plus proches voisins}
+Le KNN~\cite{cover1967} ne construit pas de modèle explicite. Pour classer $\mathbf{x}$, il cherche les
+$K$ exemples d'apprentissage les plus proches et retient la classe majoritaire parmi eux, en pondérant
+éventuellement chaque voisin par l'inverse de sa distance. Deux distances ont été comparées :
+\[
+d_{\text{euclidienne}}(\mathbf{x},\mathbf{z}) = \sqrt{\textstyle\sum_{j=1}^{d}(x_j - z_j)^2},
+\qquad
+d_{\text{Manhattan}}(\mathbf{x},\mathbf{z}) = \textstyle\sum_{j=1}^{d}|x_j - z_j|.
+\]
+Le paramètre $K$ règle le compromis biais--variance : un petit $K$ suit finement les données (variance
+élevée, sensibilité au bruit), un grand $K$ lisse la frontière de décision (biais élevé). Le KNN dépend
+entièrement de l'échelle des variables : sans standardisation, \texttt{src\_bytes} (jusqu'à plusieurs
+millions) écraserait les taux, compris entre 0 et 1. Son coût de prédiction est proportionnel à la
+taille de l'apprentissage, ce qui en fait le modèle le plus lent en inférence.
+
+\section{Arbre de décision CART}
+Un arbre CART~\cite{breiman1984} partitionne récursivement l'espace par des questions binaires du type
+\og $x_j \le s$ ? \fg{}. À chaque nœud, il choisit la variable et le seuil qui rendent les deux sous-groupes
+les plus homogènes possible. L'impureté d'un nœud dont les proportions de classes sont $p_1,\dots,p_K$ se
+mesure par l'indice de Gini ou par l'entropie :
+\[
+G = 1 - \textstyle\sum_{k=1}^{K} p_k^2, \qquad H = -\textstyle\sum_{k=1}^{K} p_k \log_2 p_k .
+\]
+Le gain d'information d'une coupure est la diminution d'impureté pondérée par la taille des
+sous-groupes. Laissé libre, un arbre grandit jusqu'à isoler chaque exemple et surapprend. On le limite
+par une profondeur maximale, un effectif minimal par feuille, ou par l'élagage coût-complexité, qui
+choisit le sous-arbre $T$ minimisant
+\[
+R_\alpha(T) = R(T) + \alpha\,|T| ,
+\]
+où $R(T)$ est l'erreur d'apprentissage, $|T|$ le nombre de feuilles et $\alpha$ (\texttt{ccp\_alpha}) le prix
+d'une feuille supplémentaire. Les arbres sont insensibles à l'échelle des variables et directement
+interprétables : la section~\ref{sec:regles} du chapitre~\ref{ch:methodo} en donne un exemple.
+
+\section{Forêt aléatoire}
+Une forêt aléatoire~\cite{breiman2001} combine $B$ arbres profonds, chacun entraîné sur un échantillon
+bootstrap des données (tirage avec remise). À chaque nœud, seul un sous-ensemble aléatoire de variables
+est examiné (par exemple $\sqrt{d}$). Ces deux sources de hasard décorrèlent les arbres. La prédiction
+finale est le vote majoritaire, ou la moyenne des probabilités :
+\[
+\hat{p}(c \mid \mathbf{x}) = \frac{1}{B}\sum_{b=1}^{B} \hat{p}_b(c \mid \mathbf{x}).
+\]
+Moyenner des arbres peu biaisés mais très variables réduit fortement la variance, sans augmenter le
+biais. La forêt fournit aussi des probabilités, ce qui permet de régler le seuil d'alerte, et une
+mesure d'importance des variables. L'option \texttt{class\_weight="balanced\_subsample"} repondère
+les classes dans chaque échantillon bootstrap, ce qui aide les classes rares.
+
+\section{Naive Bayes}
+Les classifieurs bayésiens naïfs appliquent le théorème de Bayes en supposant les variables
+indépendantes conditionnellement à la classe :
+\[
+\hat{y} = \arg\max_{c}\; P(c) \prod_{j=1}^{d} P(x_j \mid c).
+\]
+\begin{itemize}
+  \item Le \textbf{Naive Bayes gaussien} modélise chaque $P(x_j \mid c)$ par une loi normale de moyenne
+        et de variance estimées par classe. Le paramètre \texttt{var\_smoothing} ajoute à toutes les
+        variances une fraction de la plus grande, ce qui stabilise les variables presque constantes.
+  \item Le \textbf{Naive Bayes multinomial} modélise des fréquences, et exige donc des valeurs positives
+        (d'où la mise à l'échelle Min--Max). Il utilise le lissage de Laplace, qui évite les
+        probabilités nulles pour des combinaisons absentes de l'apprentissage :
+        \[
+        \hat{P}(x_j \mid c) = \frac{N_{cj} + \alpha}{N_c + \alpha\, d}.
+        \]
+\end{itemize}
+L'hypothèse d'indépendance est clairement fausse sur NSL-KDD : le chapitre~\ref{ch:eda} a relevé neuf
+paires de variables corrélées à plus de 0,9, que le modèle compte deux fois. Le Naive Bayes reste
+néanmoins rapide, robuste et peu sensible au surapprentissage. Comme le montre le
+chapitre~\ref{ch:resultats}, cette rigidité devient un avantage face à des attaques inédites.
+
+\section{Machines à vecteurs de support}
+Un SVM~\cite{cortes1995} cherche l'hyperplan $\mathbf{w}^\top\mathbf{x} + b = 0$ qui sépare les classes avec
+la plus grande marge. Avec des données non séparables, on autorise des violations de marge $\xi_i$,
+pénalisées par le paramètre $C$ :
+\[
+\min_{\mathbf{w}, b, \xi}\; \tfrac{1}{2}\lVert\mathbf{w}\rVert^2 + C\sum_{i=1}^{n}\xi_i
+\quad\text{s.c.}\quad y_i(\mathbf{w}^\top\phi(\mathbf{x}_i) + b) \ge 1 - \xi_i,\ \xi_i \ge 0 .
+\]
+Un grand $C$ cherche à classer correctement tous les exemples (risque de surapprentissage) ; un petit
+$C$ privilégie une marge large. L'astuce du noyau remplace le produit scalaire par une fonction
+$K(\mathbf{x},\mathbf{z}) = \phi(\mathbf{x})^\top\phi(\mathbf{z})$, ce qui permet des frontières non
+linéaires. Trois noyaux ont été comparés : linéaire $K = \mathbf{x}^\top\mathbf{z}$, polynomial
+$K = (\gamma\,\mathbf{x}^\top\mathbf{z} + r)^q$ et gaussien (RBF) $K = \exp(-\gamma\lVert\mathbf{x}-\mathbf{z}\rVert^2)$,
+où $\gamma$ règle la portée de l'influence de chaque exemple. En multiclasse, scikit-learn combine des
+SVM binaires selon une stratégie un-contre-un. L'entraînement d'un SVM à noyau coûte entre
+$O(n^2)$ et $O(n^3)$, ce qui explique le recours à un sous-échantillon pour le réglage
+(chapitre~\ref{ch:methodo}).
