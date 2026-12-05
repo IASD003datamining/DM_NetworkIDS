@@ -1,0 +1,19 @@
+\chapter{Prétraitement des données}\label{ch:pretraitement}
+\section{Pipeline sans fuite de données}
+Toutes les transformations sont regroupées dans un \texttt{ColumnTransformer} inclus dans chaque
+\texttt{Pipeline} de modèle : elles sont ré-apprises sur les plis d'entraînement uniquement pendant la
+validation croisée, puis sauvegardées avec le modèle pour l'application.
+\begin{table}[H]\centering\caption{Étapes de prétraitement}\label{tab:prep}
+\begin{tabular}{p{4cm}p{4.2cm}p{6cm}}\toprule
+Étape & Variables & Justification\\\midrule
+Imputation médiane / mode & toutes & robustesse aux saisies incomplètes\\
+Suppression & num\_outbound\_cmds & constante\\
+$\log(1+x)$ & 10 variables de volume & asymétrie jusqu'à 290\\
+Standardisation $z=(x-\mu)/\sigma$ & numériques & méthodes à distance (KNN, SVM)\\
+Min--Max & numériques (MultinomialNB) & entrées non négatives requises\\
+One-hot (\texttt{handle\_unknown=ignore}) & protocol, service, flag & variables nominales\\
+Valeurs aberrantes & -- & conservées (signatures d'attaques)\\\bottomrule
+\end{tabular}\end{table}
+Résultat : 121 variables d'entrée (37 numériques + 84 indicatrices).
+\section{Gestion du déséquilibre}
+\todo{Stratification, \texttt{class\_weight} dans les grilles, macro-F1 comme critère ; pas de sur-échantillonnage (justifier).}
