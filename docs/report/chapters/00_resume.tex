@@ -1,4 +1,26 @@
-% P6 - à rédiger en dernier (150-250 mots) : problème, données, méthode, meilleurs résultats chiffrés, conclusion.
-\todo{Résumé : NSL-KDD (125\,973 enregistrements d'apprentissage, 41 attributs), 7 classifieurs classiques
-optimisés par GridSearchCV en validation croisée stratifiée à 5 plis, évaluation sur KDDTest+ (17 attaques
-inédites), meilleurs scores (voir chapitre~\ref{ch:resultats}), application Streamlit.}
+Ce rapport présente un système de détection d'intrusions réseau (NIDS) fondé exclusivement sur des
+algorithmes d'apprentissage automatique classiques, construit sur le jeu de données NSL-KDD.
+Chaque enregistrement décrit une connexion réseau par 41 attributs ; deux tâches sont traitées :
+une classification binaire (trafic normal ou attaque) et une classification en cinq classes
+(Normal, DoS, Probe, R2L, U2R).
+
+Après validation des données (125\,973 enregistrements d'apprentissage, aucune valeur manquante),
+une analyse exploratoire et une batterie de tests d'hypothèses non paramétriques (normalité rejetée
+pour toutes les variables testables) guident un prétraitement sans fuite de données, intégré dans un
+pipeline scikit-learn. Sept classifieurs -- Zero-R, KNN, arbre CART, forêt aléatoire, Naive Bayes
+gaussien et multinomial, SVM -- sont optimisés par GridSearchCV en validation croisée stratifiée à
+5 plis, avec le macro-F1 comme critère, puis évalués une seule fois sur le jeu officiel KDDTest+,
+qui contient 17 types d'attaques absents de l'apprentissage.
+
+Les modèles atteignent un macro-F1 de validation croisée de 0,999 en binaire, mais de 0,75 à 0,80
+seulement sur KDDTest+. La forêt aléatoire retenue obtient le meilleur ROC-AUC (0,965) et détecte
+76,9\,\% des attaques de types connus contre 22,7\,\% des types inédits ; en multiclasse, le Naive Bayes
+gaussien, pourtant dernier en validation croisée, obtient les meilleurs rappels sur les classes rares
+R2L (0,45) et U2R (0,66). Ces résultats montrent que le score de validation croisée ne suffit pas à
+prédire la généralisation à de nouvelles attaques. Les modèles sont déployés dans une application
+Streamlit interactive qui offre un tableau de bord exploratoire, des tests statistiques en direct et
+une prédiction unitaire ou par lot avec un seuil d'alerte réglable.
+
+\medskip
+\noindent\textbf{Mots-clés :} détection d'intrusions, NSL-KDD, classification supervisée,
+validation croisée, tests non paramétriques, déséquilibre des classes.

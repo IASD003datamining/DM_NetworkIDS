@@ -1,9 +1,93 @@
 \chapter{Application interactive}\label{ch:app}
-% Propriétaire : P6 (+ P2, P3, P5 pour leurs pages)
+Les résultats de l'étude sont rendus accessibles par une application web développée avec Streamlit.
+Elle permet d'explorer les données, de relancer les tests statistiques, de comparer les modèles et de
+soumettre de nouvelles connexions au modèle déployé. Elle se lance depuis la racine du dépôt par
+\texttt{streamlit run src/app.py}.
+
 \section{Architecture}
-\todo{\texttt{src/app.py} + \texttt{src/app\_pages/} ; chargement du pipeline exporté (pas de ré-entraînement) ; cache ; validation des saisies.}
+L'application est découpée en modules :
+\begin{itemize}
+  \item \texttt{src/app.py} est le point d'entrée : il configure la page et gère la navigation entre
+        les cinq pages ;
+  \item \texttt{src/app\_pages/} contient une page par fichier, ainsi que \texttt{common.py}, qui
+        regroupe le chargement des données, des modèles et des résultats, et les filtres de la barre
+        latérale ;
+  \item \texttt{src/inference.py} charge les pipelines exportés, valide les saisies et produit les
+        prédictions ;
+  \item les modèles sont exportés une fois pour toutes par \texttt{python -m src.export\_model}
+        dans \texttt{models/}, avec un fichier de métadonnées (nom du modèle, colonnes attendues,
+        modalités connues des variables catégorielles).
+\end{itemize}
+L'application ne réentraîne jamais de modèle : elle charge le pipeline complet, prétraitement compris.
+Une connexion saisie dans l'interface subit donc exactement les mêmes transformations que les données
+d'apprentissage (imputation, \texttt{log1p}, standardisation, encodage one-hot), ce qui évite tout
+écart entre l'entraînement et la production. Les jeux de données, les modèles et les tableaux de
+résultats sont mis en cache (\texttt{st.cache\_data}, \texttt{st.cache\_resource}) pour que la navigation
+reste fluide.
+
 \section{Pages}
-\todo{Captures d'écran (docs/figures/app\_*.png) : vue d'ensemble, tableau de bord EDA (6 éléments + filtres), tests statistiques,
-performances, prédiction unitaire et par lot.}
+\paragraph{Vue d'ensemble.} Elle présente le projet, le jeu de données (taille, classes, part des
+attaques inédites dans le test) et les modèles déployés pour chaque tâche.
+
+\paragraph{Tableau de bord exploratoire.} Il reprend l'analyse du chapitre~\ref{ch:eda} sous forme
+interactive, en sept onglets : distribution des classes, statistiques descriptives, données manquantes,
+distributions numériques, fréquences des modalités catégorielles, corrélations et analyse bivariée. Des
+filtres dans la barre latérale (jeu d'apprentissage ou de test, catégorie d'attaque, protocole, service) s'appliquent
+à tous les onglets, et les graphiques Plotly permettent de zoomer et de survoler les valeurs.
+
+\paragraph{Tests statistiques.} Un premier onglet permet de lancer un test en direct : l'utilisateur
+choisit une variable, et l'application applique le test adapté (khi-deux pour une variable
+catégorielle, Mann--Whitney ou Kruskal--Wallis pour une variable numérique). Elle affiche la
+statistique, la p-valeur, la taille d'effet et une interprétation en langage clair. Pour les variables
+catégorielles à nombreuses modalités, un curseur regroupe les modalités rares, afin de respecter la
+condition de Cochran. Un second onglet affiche les tableaux complets du chapitre~\ref{ch:stats}.
+
+\paragraph{Performances des modèles.} Pour la tâche choisie (binaire ou multiclasse), la page présente
+le tableau comparatif des sept modèles sur KDDTest+, un graphique selon la métrique sélectionnée, la
+matrice de confusion du modèle choisi et les résultats de l'optimisation des hyperparamètres
+(chapitre~\ref{ch:methodo}).
+
+\paragraph{Prédiction.} C'est la page opérationnelle. Elle offre deux modes :
+\begin{itemize}
+  \item \textbf{connexion unique} : un formulaire pré-rempli, au choix, avec les médianes de
+        l'apprentissage ou avec des exemples réels de chaque classe. L'utilisateur modifie les valeurs et
+        obtient la prédiction binaire, la catégorie d'attaque et les probabilités associées ;
+  \item \textbf{fichier CSV} : l'utilisateur télécharge un modèle de fichier, le remplit et le
+        soumet. L'application renvoie la répartition des prédictions et un fichier de résultats
+        téléchargeable.
+\end{itemize}
+Un curseur dans la barre latérale règle le seuil d'alerte appliqué à la probabilité d'attaque. Comme
+l'a montré le chapitre~\ref{ch:discussion}, le seuil par défaut de 0,5 laisse passer 39\,\% des
+attaques avec la forêt aléatoire : l'abaisser permet à l'opérateur de privilégier la détection au prix
+de davantage de fausses alertes.
+
+\section{Robustesse}
+Les données soumises sont vérifiées avant toute prédiction par \texttt{validate\_records} :
+\begin{itemize}
+  \item présence des 41 colonnes attendues ;
+  \item valeurs numériques non vides ;
+  \item absence de valeurs négatives, taux compris dans $[0, 1]$, indicateurs binaires égaux à 0 ou 1,
+        compteurs inférieurs aux limites du protocole ;
+  \item modalités catégorielles (protocole, service, état) connues de l'apprentissage ;
+  \item taille du fichier (200\,000 lignes au plus).
+\end{itemize}
+En cas d'erreur, un message explicite indique les colonnes et la nature du problème, au lieu d'une
+erreur Python. Rejeter une modalité inconnue est un choix délibéré : l'encodeur l'ignorerait sans
+erreur (\texttt{handle\_unknown="ignore"}), mais la connexion serait alors classée sans aucune
+information sur son service, à l'insu de l'utilisateur. Dans le formulaire, les variables
+catégorielles sont proposées sous forme de listes déroulantes limitées aux valeurs connues. Si aucun
+modèle n'a été exporté, la page indique la commande à exécuter.
+
 \section{Qualité logicielle}
-\todo{Tests unitaires (pytest), tests de fumée Streamlit, intégration continue GitHub Actions.}
+Le code est accompagné de tests automatisés (\texttt{pytest}), répartis par module : chargement et
+validation des données, analyse exploratoire, prétraitement, tests statistiques, modèles, évaluation
+et inférence. Parmi les vérifications importantes :
+\begin{itemize}
+  \item le prétraitement est appris sur l'apprentissage seul et produit 121 entrées ;
+  \item les tests statistiques renvoient les résultats attendus sur des données synthétiques ;
+  \item les erreurs de saisie sont bien détectées par \texttt{validate\_records}.
+\end{itemize}
+Des tests de fumée (\texttt{tests/test\_app\_smoke.py}) exécutent chaque page avec l'outil
+\texttt{AppTest} de Streamlit et vérifient qu'aucune exception n'est levée. L'ensemble des tests
+(69 tests unitaires et les tests de fumée) est exécuté par l'intégration continue GitHub Actions
+(Python 3.11) à chaque envoi sur la branche \texttt{main}.

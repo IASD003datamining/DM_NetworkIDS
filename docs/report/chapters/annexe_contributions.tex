@@ -1,2 +1,37 @@
-% Propriétaire : P6 -- doit correspondre à la matrice des rôles du README et à l'historique Git.
-\todo{Tableau membre / identifiant GitHub / responsabilités / fichiers / nombre de commits.}
+Le tableau~\ref{tab:contrib} résume la contribution de chaque membre, identifié par son code
+d'étudiant et son compte GitHub. Il est établi à partir de l'historique Git de la branche
+\texttt{main}, qui fait foi pour le détail des fichiers et le nombre de commits de chacun.
+
+\begin{table}[H]\centering\small\caption{Répartition du travail}\label{tab:contrib}
+\begin{tabularx}{\linewidth}{llX}\toprule
+Membre & Compte GitHub & Contributions principales \\\midrule
+IASD03 (chef d'équipe) & \texttt{IASD003} &
+Structure initiale du dépôt ; module de tests statistiques (\texttt{src/statistics.py}) et ses tests ;
+notebook~03 (tests d'hypothèses) ; page \og Tests statistiques \fg{} de l'application ;
+coordination de l'équipe. \\\addlinespace
+CS09 & \texttt{cs09datamining-creator} &
+Constantes du projet, chargement et validation des données (\texttt{constants.py},
+\texttt{data\_loader.py}, \texttt{validation.py}) ; pipeline de prétraitement
+(\texttt{preprocessing.py}) et ses tests ; notebooks~01 (chargement) et~04 (prétraitement) ; première
+version de l'évaluation ; chapitres~2, 3 et~6 du rapport. \\\addlinespace
+IASD07 & \texttt{iasd07datamining} &
+Module d'inférence (\texttt{inference.py}) ; point d'entrée de l'application, pages \og Vue
+d'ensemble \fg{} et \og Prédiction \fg{} ; tests de fumée de l'application ; squelette LaTeX du
+rapport ; première analyse exploratoire. \\\addlinespace
+RSD13 & \texttt{newrsd13} &
+Module d'analyse exploratoire (\texttt{eda.py}) et visualisations ; notebook~02 (EDA) ;
+tableau de bord exploratoire de l'application ; chapitre~4 du rapport ; première analyse
+statistique. \\\addlinespace
+SIAD08 & \texttt{siad08dm} &
+Définition des modèles et des grilles (\texttt{models.py}) ; script d'entraînement et
+d'optimisation (\texttt{train.py}) et ses tests ; notebook~05 (modélisation) ; intégration continue
+GitHub Actions. \\\addlinespace
+SIAD25 & \texttt{SIAD025} &
+Évaluation complète des modèles (\texttt{evaluate.py}), explicabilité et export des modèles ;
+tests de l'évaluation ; notebook~06 (évaluation) ; page \og Performances \fg{} de l'application ;
+chapitres~9 et~10 du rapport. \\\bottomrule
+\end{tabularx}\end{table}
+
+Les chapitres transversaux du rapport (introduction, statistiques, algorithmes, méthodologie,
+application et conclusion) ont été rédigés en commun à partir des notebooks et des résultats de chaque
+membre, puis relus par l'ensemble de l'équipe.

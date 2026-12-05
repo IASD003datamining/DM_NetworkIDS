@@ -1,3 +1,59 @@
 \chapter{Conclusion et perspectives}\label{ch:conclusion}
-% Propriétaire : P6
-\todo{Rappel de la problématique, réponses chiffrées, perspectives (données récentes CIC-IDS2017, détection d'anomalies non supervisée, flux temps réel).}
+
+\section{Synthèse}
+Ce projet visait à construire, sur le jeu NSL-KDD, un système de détection d'intrusions réseau fondé
+sur des méthodes classiques de fouille de données, et à évaluer honnêtement sa capacité à généraliser.
+Nous avons suivi une démarche complète, de l'analyse des données jusqu'à une application utilisable.
+
+\paragraph{Les données.} L'analyse exploratoire a montré des variables très asymétriques, des classes
+très déséquilibrées (52 exemples U2R sur 125\,973) et un fort décalage entre l'apprentissage et le
+test, où 16,6\,\% des enregistrements appartiennent à 17 types d'attaques inédits. Les tests
+statistiques ont confirmé que presque toutes les variables distinguent le trafic normal des attaques
+(34 variables numériques sur 37 au test de Mann--Whitney, associations fortes pour \texttt{service} et
+\texttt{flag} avec un V de Cramér de 0,82 et 0,77). Ils ont aussi justifié le choix de tests non
+paramétriques : la normalité est rejetée pour toutes les variables testées, et l'ANOVA sous-estime
+massivement les effets que révèle Kruskal--Wallis.
+
+\paragraph{Le prétraitement.} Un pipeline unique, ajusté sur l'apprentissage seul, applique
+l'imputation, la transformation \texttt{log1p}, la standardisation et l'encodage one-hot. Il est
+réutilisé tel quel par l'application, ce qui élimine toute fuite d'information et tout écart entre
+entraînement et production.
+
+\paragraph{Les modèles.} Six algorithmes et une référence ont été réglés par recherche sur grille en
+validation croisée. En validation croisée, la tâche binaire paraît résolue (macro-F1 jusqu'à 0,999).
+Sur KDDTest+, les meilleurs modèles plafonnent à 0,80 en binaire et à 0,59 en multiclasse. La forêt
+aléatoire, meilleure en validation croisée et déployée, détecte 76,9\,\% des attaques de types connus
+mais seulement 22,7\,\% des attaques inédites. Le Naive Bayes gaussien, moins bon en validation
+croisée, obtient les meilleurs rappels sur les classes rares R2L (0,45) et U2R (0,66).
+
+\paragraph{Le principal enseignement} est donc méthodologique : un score de validation croisée
+mesure la capacité à reconnaître ce qui a déjà été vu, pas la capacité à détecter une attaque nouvelle.
+Les modèles les plus flexibles mémorisent les signatures connues ; les modèles plus contraints
+généralisent mieux aux classes rares, au prix d'une exactitude globale plus faible. Le choix d'un
+modèle et de son seuil d'alerte relève finalement d'un arbitrage entre fausses alertes et attaques
+manquées, que l'application rend explicite grâce à son curseur de seuil.
+
+\paragraph{L'application} Streamlit rassemble ces résultats en cinq pages : exploration, tests
+statistiques en direct, comparaison des modèles et prédiction, unitaire ou par fichier, avec validation
+des saisies. Elle est couverte par des tests automatisés exécutés en intégration continue.
+
+\section{Perspectives}
+Plusieurs pistes permettraient de prolonger ce travail :
+\begin{itemize}
+  \item \textbf{Des données plus récentes.} Évaluer la même démarche sur des jeux comme CIC-IDS2017 ou
+        UNSW-NB15, qui reflètent mieux le trafic actuel.
+  \item \textbf{Une validation plus réaliste.} Construire des plis de validation croisée qui retirent
+        des types d'attaques entiers de l'apprentissage, pour que la sélection de modèle récompense la
+        généralisation plutôt que la mémorisation.
+  \item \textbf{Le réglage du seuil.} Fixer le seuil d'alerte sur une partie de validation de
+        l'apprentissage, selon un coût explicite des fausses alertes et des attaques manquées, et
+        calibrer les probabilités des modèles.
+  \item \textbf{La détection d'anomalies.} Compléter les modèles supervisés par une approche non
+        supervisée (forêt d'isolement, profils de trafic normal), capable de signaler un comportement
+        inhabituel même s'il ne ressemble à aucune attaque connue.
+  \item \textbf{La combinaison de modèles.} Associer un modèle très précis sur les attaques connues
+        (forêt aléatoire) et un modèle plus sensible aux classes rares (Naive Bayes), par vote ou en
+        cascade.
+  \item \textbf{Le temps réel.} Brancher l'application sur un flux de connexions réelles et prendre en
+        compte la dimension temporelle des attaques.
+\end{itemize}

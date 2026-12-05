@@ -1,20 +1,58 @@
 \chapter{Introduction}\label{ch:intro}
-% Propriétaire : P6
+
 \section{Contexte et motivation}
-\todo{Coût des intrusions, limites des IDS à signatures face aux attaques nouvelles, intérêt de l'apprentissage automatique.}
+Les réseaux informatiques des entreprises, des administrations et des établissements de santé sont
+exposés en permanence à des tentatives d'intrusion : saturation de services, balayages de ports,
+vol d'identifiants ou élévation de privilèges. Les pare-feu filtrent le trafic selon des règles
+fixes, mais ils ne voient pas ce qui se passe à l'intérieur des connexions autorisées. Les systèmes
+de détection d'intrusions (IDS) complètent ce dispositif en analysant le trafic pour y repérer des
+comportements malveillants.
+
+Les IDS historiques reposent sur des \emph{signatures}, c'est-à-dire des motifs connus d'attaques.
+Ils sont précis sur ce qu'ils connaissent, mais aveugles face à une attaque nouvelle ou légèrement
+modifiée, et leurs bases de règles demandent une maintenance constante. L'apprentissage automatique
+propose une approche complémentaire : apprendre à partir d'exemples étiquetés une fonction de décision
+qui distingue le trafic normal du trafic malveillant, et qui peut, dans une certaine mesure,
+généraliser au-delà des exemples vus.
+
 \section{Problématique}
 Étant donné les 41 caractéristiques d'une connexion réseau, peut-on décider automatiquement
 (i) si elle est \emph{normale} ou \emph{malveillante} (tâche binaire) et
 (ii) à quelle famille d'attaques elle appartient -- DoS, Probe, R2L, U2R (tâche multiclasse) --
 en se limitant à des algorithmes d'apprentissage \emph{classiques}, et avec quelle capacité de
-généralisation à des attaques jamais observées ?
+généralisation à des attaques jamais observées pendant l'apprentissage ?
+
+Cette question soulève trois difficultés que le projet traite explicitement :
+\begin{itemize}
+  \item un \textbf{déséquilibre extrême des classes} : la classe U2R ne représente que 0,04\,\% des
+        données d'apprentissage, si bien que l'exactitude globale est une mesure trompeuse ;
+  \item des \textbf{distributions très asymétriques} (volumes d'octets, nombres de connexions) qui
+        invalident les hypothèses des tests paramétriques et pénalisent les méthodes fondées sur des
+        distances ;
+  \item un \textbf{décalage de distribution} entre apprentissage et test : le jeu de test officiel
+        contient des types d'attaques absents de l'apprentissage.
+\end{itemize}
+
 \section{Objectifs et contributions}
 \begin{itemize}
-  \item Pipeline reproductible et sans fuite de données (\texttt{src/}, tests unitaires, intégration continue).
-  \item Analyse exploratoire et tests statistiques justifiés (chapitres~\ref{ch:eda} et~\ref{ch:stats}).
-  \item Comparaison rigoureuse de 7 classifieurs (Zero-R, KNN, arbre CART, forêt aléatoire, Naive Bayes gaussien et multinomial, SVM) optimisés par GridSearchCV (K=5).
-  \item Évaluation honnête sur KDDTest+ et tests de McNemar entre modèles.
-  \item Application interactive Streamlit (tableau de bord EDA, tests, performances, prédiction temps réel et par lot).
+  \item Un pipeline reproductible et sans fuite de données, organisé en modules Python testés
+        (\texttt{src/}), couvert par une suite de tests unitaires exécutée en intégration continue.
+  \item Une validation des données, une analyse exploratoire et une batterie de tests d'hypothèses
+        dont les conditions d'application sont vérifiées (chapitres~\ref{ch:donnees} à~\ref{ch:stats}).
+  \item Une comparaison rigoureuse de sept classifieurs optimisés par GridSearchCV en validation
+        croisée stratifiée à 5 plis (chapitres~\ref{ch:algos} et~\ref{ch:methodo}).
+  \item Une évaluation honnête sur le jeu officiel KDDTest+, complétée par des tests de McNemar, une
+        analyse par type d'attaque (connue ou inédite) et une mesure d'importance des variables
+        (chapitres~\ref{ch:resultats} et~\ref{ch:discussion}).
+  \item Une application Streamlit interactive : tableau de bord exploratoire, tests statistiques en
+        direct, comparaison des modèles et prédiction en temps réel (chapitre~\ref{ch:app}).
 \end{itemize}
+
 \section{Organisation du rapport}
-\todo{Une phrase par chapitre.}
+Le chapitre~\ref{ch:contexte} présente la détection d'intrusions et la taxonomie des attaques.
+Le chapitre~\ref{ch:donnees} décrit le jeu NSL-KDD et sa validation, le chapitre~\ref{ch:eda}
+l'analyse exploratoire et le chapitre~\ref{ch:stats} les tests d'hypothèses. Le
+chapitre~\ref{ch:pretraitement} détaille le prétraitement, le chapitre~\ref{ch:algos} les fondements
+théoriques des algorithmes et le chapitre~\ref{ch:methodo} le protocole expérimental. Les
+chapitres~\ref{ch:resultats} et~\ref{ch:discussion} présentent et discutent les résultats, le
+chapitre~\ref{ch:app} l'application, et le chapitre~\ref{ch:conclusion} conclut.
