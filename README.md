@@ -12,7 +12,7 @@ builds **classical machine-learning classifiers** (no deep learning, no LLM) tha
 
 The trained pipelines are served in an interactive **Streamlit** application.
 
-📄 Scientific report: `docs/Rapport_de_mini_projet_en_Data_Mining.pdf.pdf` — LaTeX sources in [`docs/chapters/`](docs/report/).
+📄 Scientific report: `docs/Rapport_de_mini_projet_en_Data_Mining.pdf` — LaTeX sources in [`docs/chapters/`](docs/report/).
 
 ---
 
